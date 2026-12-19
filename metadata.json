@@ -1,0 +1,6 @@
+{
+  "name": "Toyota Land Cruiser 300 Simulator",
+  "description": "An ultra-realistic standalone 3D driving simulator featuring a detailed Toyota Land Cruiser 300 Series with full interior cockpit, realistic SUV physics, open-world biomes, dynamic weather, customization garage, and Web Audio sound synthesis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
