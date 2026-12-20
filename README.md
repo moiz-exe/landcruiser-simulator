@@ -26,6 +26,10 @@ The long-term vision is to create an immersive Pakistan-focused driving simulato
 
 > This is an evolving independent project. The current build is a work in progress, and its physics and visuals are still being improved.
 
+## 🚙 Simulation status
+
+The current playable build uses a browser-based Three.js scene and a kinematic driving model. The 2025 Pakistan ZX petrol torque response now uses a tested curve anchored to Toyota Indus published peak torque and power figures; values between/after published points remain clearly marked estimates. Suspension force calculations are tested as a separate foundation and are not yet connected to a rigid-body chassis. Vehicle visuals are still procedural until a suitable licensed LC300 asset is inspected and integrated.
+
 ## 🖼️ Visual overview
 
 <img src="docs/assets/systems-overview.svg" alt="Infographic showing vehicle, environment and simulation systems" width="100%">

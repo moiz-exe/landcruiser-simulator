@@ -1,7 +1,7 @@
 # LC300 Physics Upgrade — Baseline Audit and Implementation Plan
 
 **Target:** 2025 Pakistan-market Land Cruiser 300 ZX petrol (grade-to-VIN mapping still pending confirmation).  
-**Status:** Architecture plan only; no new physics implementation is claimed by this document.  
+**Status:** The kinematic prototype now has tested steering/traction helpers, a tested four-corner suspension force foundation (not runtime-integrated), and a tested Pakistan ZX petrol torque-curve approximation integrated into the acceleration response. The chassis remains kinematic, not a validated rigid-body vehicle model.  
 **Vehicle specification source:** [Toyota Indus 2025 LC300 specification sheet](https://toyota-indus.com/wp-content/uploads/2025/11/LC-300-Spec-Sheet.pdf).
 
 ## 1. Current repository baseline (audited)
@@ -53,7 +53,14 @@ Toyota's public sheet does not publish the full data needed to reproduce vehicle
 
 A guessed value may be used for an early prototype only when it is explicitly labelled `estimated`, isolated from published specification data, and replaceable without code-wide edits.
 
-## 4. Recommended implementation architecture
+## 4. Implemented foundations and remaining work
+
+- Published-anchor petrol torque curve: 650 Nm at 2,000–3,600 rpm and 305 kW at 5,200 rpm. Interpolation outside the published anchors is explicitly estimated; see [petrol powertrain model](./lc300-petrol-powertrain.md).
+- AJA0F gear, final-drive and 4L low-range ratios now drive the prototype's engine-speed coupling. Torque-converter behaviour remains estimated.
+- Four-corner spring/damper/bump-stop and anti-roll force calculations are implemented and tested, but are not connected to the live chassis integrator; see [suspension foundation](./four-corner-suspension-foundation.md).
+- Current live movement remains a custom kinematic approximation. No full rigid-body chassis, wheel-contact suspension simulation, calibrated tyre model, or OEM suspension hardpoint data is present.
+
+## 5. Recommended implementation architecture
 
 Keep the current game running while replacing the movement core in stages.
 
@@ -105,7 +112,7 @@ Create repeatable test scenes and record:
 
 Each test should store build hash, physics timestep, tuning revision, initial conditions and measured result. Compare to authoritative test data where available; otherwise report the result as an internal game target, not a real LC300 measurement.
 
-## 5. Acceptance gates
+## 6. Acceptance gates
 
 - **Spec gate:** published values trace to Toyota Indus; estimates are explicitly marked.
 - **Geometry gate:** chassis, wheelbase and track agree with validated model measurements.
