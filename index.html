@@ -3974,7 +3974,7 @@
         }
         suspensionStruts.push({ strut, coil, baseY: 0.62 });
 
-        wheels.push({ steerPivot, spinGroup, rimDesigns, front: wd.front, baseX: wd.x, baseZ: wd.z });
+        wheels.push({ steerPivot, spinGroup, rimDesigns, front: wd.front, baseX: wd.x, baseZ: wd.z, contactOffset: 0 });
       });
 
       // -----------------------------------------------------------------------
@@ -5342,7 +5342,14 @@
       const isOffroad = ['dirt', 'mud', 'sand', 'rock', 'gravel'].includes(surfaceKey);
       const mtsGripBonus = (st.crawlControl && isOffroad) ? 1.24 : 1.0;
       const diffLockBonus = (st.diffLock && isOffroad) ? 1.25 : 1.0;
-      const effGrip = surf.grip * wetGripMul * mtsGripBonus * diffLockBonus;
+      // Use the least-grippy wheel contact so split-surface transitions cannot retain full centre grip.
+      const wheelGrip = carModel.wheels.reduce((grip, wheel) => {
+        const wx = st.x + Math.cos(st.heading) * wheel.baseX + Math.sin(st.heading) * wheel.baseZ;
+        const wz = st.z - Math.sin(st.heading) * wheel.baseX + Math.cos(st.heading) * wheel.baseZ;
+        const wheelSurface = getSurfaceType(wx, wz);
+        return Math.min(grip, (SURFACE_PROPS[wheelSurface] || surf).grip);
+      }, surf.grip);
+      const effGrip = Math.min(surf.grip, wheelGrip) * wetGripMul * mtsGripBonus * diffLockBonus;
 
       // Read controls
       let throttleIn = (keys.has('KeyW') || keys.has('ArrowUp') || touchInput.gas) ? 1 : 0;
@@ -5415,6 +5422,13 @@
       }
 
       if (hbActive) braking = Math.max(braking, 24);
+
+      // Limit driven-wheel force by available tire grip; 4L and the centre lock
+      // improve low-speed traction without creating unlimited grip.
+      const lowRangeTraction = st.transferCase === '4L' ? 1.12 : 1.0;
+      const lockTraction = st.diffLock && isOffroad ? 1.10 : 1.0;
+      const tractionLimit = 9.81 * effGrip * lowRangeTraction * lockTraction;
+      driveAccel = THREE.MathUtils.clamp(driveAccel, -tractionLimit, tractionLimit);
 
       // Rolling resistance + aerodynamic drag + gravity slope component
       const slopeFwd = (getTerrainHeight(st.x + fwdX * 1.5, st.z + fwdZ * 1.5) - getTerrainHeight(st.x - fwdX * 1.5, st.z - fwdZ * 1.5)) / 3.0;
@@ -5503,9 +5517,23 @@
         }
       }
 
-      // Terrain elevation + subtle surface bumps
+      // Terrain elevation plus independent ground samples at all four tire contact points.
       const targetY = getTerrainHeight(st.x, st.z);
       st.y = THREE.MathUtils.damp(st.y, targetY, 16, dt);
+      const wheelTerrain = carModel.wheels.map((wheel) => {
+        const wx = st.x + Math.cos(st.heading) * wheel.baseX + Math.sin(st.heading) * wheel.baseZ;
+        const wz = st.z - Math.sin(st.heading) * wheel.baseX + Math.cos(st.heading) * wheel.baseZ;
+        const groundY = getTerrainHeight(wx, wz);
+        const targetOffset = THREE.MathUtils.clamp(groundY - st.y, -0.32, 0.32);
+        wheel.contactOffset = THREE.MathUtils.damp(wheel.contactOffset || 0, targetOffset, 18, dt);
+        return { wheel, groundY };
+      });
+      const frontGround = wheelTerrain.filter((sample) => sample.wheel.front).reduce((sum, sample) => sum + sample.groundY, 0) / 2;
+      const rearGround = wheelTerrain.filter((sample) => !sample.wheel.front).reduce((sum, sample) => sum + sample.groundY, 0) / 2;
+      const leftGround = wheelTerrain.filter((sample) => sample.wheel.baseX > 0).reduce((sum, sample) => sum + sample.groundY, 0) / 2;
+      const rightGround = wheelTerrain.filter((sample) => sample.wheel.baseX < 0).reduce((sum, sample) => sum + sample.groundY, 0) / 2;
+      const terrainPitch = -Math.atan2(frontGround - rearGround, 2.85);
+      const terrainRoll = Math.atan2(leftGround - rightGround, 1.74);
       st.speedMs = Math.hypot(st.vx, st.vz);
       st.speedKmh = st.speedMs * 3.6;
 
@@ -5568,8 +5596,10 @@
       }
 
       // Suspension body pitch (dive/squat), E-KDSS active roll damping, and speed-breaker bounce
-      const targetPitch = (braking > 2 ? 0.036 : 0) - (driveAccel > 1 ? 0.028 * throttleIn : 0) + slopeFwd * 0.65 + sbPitch;
-      const targetRoll = THREE.MathUtils.clamp(-turnRate * fwdVel * 0.0085 * dm.rollMul, -0.072, 0.072);
+      const targetPitch = (braking > 2 ? 0.036 : 0) - (driveAccel > 1 ? 0.028 * throttleIn : 0)
+        + slopeFwd * 0.45 + terrainPitch * 0.55 + sbPitch;
+      const corneringRoll = -turnRate * fwdVel * 0.0085 * dm.rollMul;
+      const targetRoll = THREE.MathUtils.clamp(corneringRoll + terrainRoll * 0.55, -0.12, 0.12);
       const bump = surf.bump * Math.sin(nowSec * (10 + st.speedKmh * 0.25)) * Math.min(1, st.speedKmh / 24) + sbBounce;
       st.pitch = THREE.MathUtils.damp(st.pitch, targetPitch, 9.5, dt);
       st.roll = THREE.MathUtils.damp(st.roll, targetRoll, 7.5, dt);
@@ -5599,15 +5629,16 @@
 
       // Rotate front wheels for steering + all 4 wheels for spin
       carModel.wheels.forEach((w) => {
-        w.steerPivot.position.y = 0.41;
+        w.steerPivot.position.y = 0.41 + w.contactOffset;
         if (w.front) w.steerPivot.rotation.y = st.steerAngle;
         w.spinGroup.rotation.x = st.wheelSpin;
       });
-      carModel.suspensionStruts.forEach((ss) => {
+      carModel.suspensionStruts.forEach((ss, index) => {
+        const wheelOffset = carModel.wheels[index]?.contactOffset || 0;
         ss.strut.scale.y = 1 + suspOff * 1.6;
         ss.coil.scale.y = 1 + suspOff * 1.8;
-        ss.strut.position.y = ss.baseY + suspOff * 0.5;
-        ss.coil.position.y = ss.baseY + suspOff * 0.5;
+        ss.strut.position.y = ss.baseY + suspOff * 0.5 + wheelOffset * 0.5;
+        ss.coil.position.y = ss.baseY + suspOff * 0.5 + wheelOffset * 0.5;
       });
 
       // Interior moving steering wheel, gear lever & pedals
