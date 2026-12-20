@@ -54,7 +54,7 @@ Suggested screenshot locations:
 - Land Cruiser 300-inspired procedural 3D vehicle.
 - Cockpit and dashboard view.
 - Multiple camera perspectives.
-- Vehicle customization options.
+- Vehicle customization options, with garage preferences saved locally between visits.
 - Keyboard and touch-oriented controls.
 - Driving modes and transfer-case controls, including 4H and 4L.
 - Differential lock and crawl-control concepts.
@@ -158,7 +158,7 @@ Controls may vary by build. Check the in-game control hints for the current bind
 - [ ] Expand Pakistan-inspired roads and locations
 - [ ] Improve mobile performance and touch controls
 - [ ] Add more vehicles, missions and driving challenges
-- [ ] Add repeatable gameplay and physics tests
+- [x] Add repeatable vehicle geometry, profile persistence and browser startup tests
 
 ## 🤝 Contributing
 
