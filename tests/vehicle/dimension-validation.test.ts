@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { LC300_TYRE_GEOMETRY } from "../../src/vehicle/config/lc300-wheel-anchors.js";
 import {
   LC300_KINEMATIC_TUNING,
   calculateSteeringLimit,
@@ -135,4 +136,15 @@ test("kinematic helper functions reject invalid numeric inputs", () => {
   assert.throws(() => calculateLateralDampingFactor(1, 0), RangeError);
   assert.throws(() => calculateYawRate(1, 0, 0.2, 1), RangeError);
   assert.throws(() => calculateTractionLimit(-1, false, false), RangeError);
+});
+
+
+test("LC300 visual tyre scaling and wheel rotation share nominal 265/55R20 radius", async () => {
+  assert.equal(LC300_TYRE_GEOMETRY.nominalDiameterM, 0.7995);
+  assert.equal(LC300_TYRE_GEOMETRY.nominalRadiusM, 0.39975);
+  assert.equal(LC300_TYRE_GEOMETRY.nominalRadiusM * 2, LC300_TYRE_GEOMETRY.nominalDiameterM);
+  const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
+  assert.match(html, /spinGroup\.scale\.setScalar\(LC300_TYRE_GEOMETRY\.nominalRadiusM \/ 0\.424\)/);
+  assert.match(html, /st\.wheelSpin \+= \(fwdVel \/ LC300_TYRE_GEOMETRY\.nominalRadiusM\) \* dt/);
+  assert.doesNotMatch(html, /fwdVel \/ 0\.41/);
 });
