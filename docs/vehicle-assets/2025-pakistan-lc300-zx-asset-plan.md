@@ -116,7 +116,7 @@ Before browser integration:
 - verify the body bounding box against 5.030 × 1.980 × 1.960 m;
 - verify wheelbase at 2.850 m;
 - verify front/rear tread at 1.667/1.668 m;
-- fit tyre outer diameter to the nominal 265/55R20 size (approximately 0.774 m, before loaded-radius effects);
+- fit tyre outer diameter to the nominal 265/55R20 size (approximately 0.7995 m, before loaded-radius effects);
 - check ride height and 0.240 m published minimum ground clearance with the selected reference condition documented;
 - verify door, glass, mirror, lamp and wheel alignment from orthogonal views;
 - inspect normals, smoothing, non-manifold geometry, UV overlap and texture seams.
