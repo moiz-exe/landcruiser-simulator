@@ -1,24 +1,30 @@
-name: Vehicle geometry tests
+name: Simulator validation
 
 on:
   pull_request:
     paths:
       - "index.html"
-      - "src/vehicle/**"
-      - "tests/vehicle/**"
+      - "src/**"
+      - "public/**"
+      - "tests/**"
       - "package.json"
-      - ".github/workflows/vehicle-geometry-tests.yml"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - ".github/workflows/**"
   push:
     branches: [main]
     paths:
       - "index.html"
-      - "src/vehicle/**"
-      - "tests/vehicle/**"
+      - "src/**"
+      - "public/**"
+      - "tests/**"
       - "package.json"
-      - ".github/workflows/vehicle-geometry-tests.yml"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - ".github/workflows/**"
 
 jobs:
-  vehicle-geometry:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -29,5 +35,7 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Validate live wheel-anchor configuration
+      - name: Run vehicle geometry tests
         run: npm run test:vehicle
+      - name: Build production simulator
+        run: npm run build
