@@ -166,3 +166,8 @@ The values intentionally preserve the existing prototype behaviour. They are lab
 The current terrain body-roll estimate also now uses the published front track target rather than a separate hard-coded 1.74 m denominator. Rear track is 1.668 m and remains available in the shared geometry target for future axle-specific modelling.
 
 Validation coverage added for steering taper, lateral damping bounds, yaw sign and wheelbase response, traction multipliers, terrain grip modes, and invalid numeric inputs. Browser smoke test and production build remain required CI gates for this change.
+
+
+## 11 Shared tyre radius for rendering and wheel rotation (2026-12-20)
+
+The nominal 265/55R20 tyre geometry is now represented once in `LC300_TYRE_GEOMETRY` (0.7995 m diameter, 0.39975 m radius). The procedural wheel mesh scaling and the wheel-spin angular-speed calculation both read this shared radius. This removes the previous 0.41 m wheel-spin radius, which was inconsistent with the nominal tyre-size calculation. It is still an unloaded nominal size; actual loaded rolling radius and tyre deflection remain uncalibrated.
