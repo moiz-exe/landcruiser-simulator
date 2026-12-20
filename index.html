@@ -3914,11 +3914,13 @@
         return g;
       }
 
+      // Published Pakistan LC300 track targets: 1.667 m front / 1.668 m rear.
+      // Local X is symmetric about the vehicle centreline.
       const wheelData = [
-        { name: 'FL', x: 0.87, z: wheelZFront, front: true, left: true },
-        { name: 'FR', x: -0.87, z: wheelZFront, front: true, left: false },
-        { name: 'RL', x: 0.87, z: wheelZRear, front: false, left: true },
-        { name: 'RR', x: -0.87, z: wheelZRear, front: false, left: false }
+        { name: 'FL', x: 0.8335, z: wheelZFront, front: true, left: true },
+        { name: 'FR', x: -0.8335, z: wheelZFront, front: true, left: false },
+        { name: 'RL', x: 0.834, z: wheelZRear, front: false, left: true },
+        { name: 'RR', x: -0.834, z: wheelZRear, front: false, left: false }
       ];
 
       const wheels = [];
@@ -3940,6 +3942,10 @@
 
         // Spinning Wheel Group
         const spinGroup = new THREE.Group();
+        // 265/55R20 nominal diameter = 508 mm rim + 2 × 145.75 mm sidewall
+        // = 799.5 mm. Scale the current 0.848 m procedural tyre envelope to
+        // that nominal target; loaded rolling radius still needs calibration.
+        spinGroup.scale.setScalar(0.39975 / 0.424);
         steerPivot.add(spinGroup);
 
         const tire = new THREE.Mesh(tireGeo, tireMat);
