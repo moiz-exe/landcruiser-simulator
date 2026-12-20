@@ -1,0 +1,33 @@
+name: Vehicle geometry tests
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "src/vehicle/**"
+      - "tests/vehicle/**"
+      - "package.json"
+      - ".github/workflows/vehicle-geometry-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "src/vehicle/**"
+      - "tests/vehicle/**"
+      - "package.json"
+      - ".github/workflows/vehicle-geometry-tests.yml"
+
+jobs:
+  vehicle-geometry:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Validate live wheel-anchor configuration
+        run: npm run test:vehicle
