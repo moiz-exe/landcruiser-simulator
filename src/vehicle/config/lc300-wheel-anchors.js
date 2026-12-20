@@ -22,3 +22,13 @@ export const LC300_WHEEL_GEOMETRY_TARGETS = Object.freeze({
   frontTrackM: 1.667,
   rearTrackM: 1.668,
 });
+
+
+/** Nominal unloaded geometry calculated from the published 265/55R20 tyre size. */
+export const LC300_TYRE_GEOMETRY = Object.freeze({
+  sectionWidthMm: 265,
+  aspectRatioPercent: 55,
+  rimDiameterInches: 20,
+  nominalDiameterM: 0.7995,
+  nominalRadiusM: 0.39975,
+});
