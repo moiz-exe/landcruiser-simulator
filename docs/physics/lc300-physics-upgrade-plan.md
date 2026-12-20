@@ -136,3 +136,15 @@ The 265/55R20 nominal diameter calculation is:
 This is a nominal geometric tyre diameter. Loaded rolling radius, tyre deflection, and actual tyre model still require calibration.
 
 **Not yet completed:** full exterior bounding-box validation, suspension hardpoint validation, physics integration, browser build, and runtime testing. The change above aligns the wheel anchor track and nominal tyre envelope only; it does not make the current kinematic movement model physically validated.
+
+
+## 8. Runtime geometry audit helper (2026-12-20)
+
+A startup diagnostic has now been added to `index.html`. It traverses the procedural vehicle meshes, excludes the ground contact shadow and headlight beam cones, and reports:
+- mesh envelope length, width and height;
+- wheelbase from front/rear wheel anchor Z coordinates;
+- front and rear track from wheel anchor X coordinates;
+- visual tyre diameter from the first wheel group's world-space bounds;
+- mesh count and reference targets.
+
+The report is printed in the browser console and exposed as `window.lc300GeometryAudit` for inspection. The helper is a diagnostic, not a pass/fail OEM certification. The runtime report still needs to be collected in a browser, and the resulting envelope must be reviewed because procedural accessories can affect the outer dimensions.
