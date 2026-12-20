@@ -155,3 +155,19 @@ The report is printed in the browser console and exposed as `window.lc300Geometr
 The browser driving model now reads the wheelbase used by its bicycle-model yaw calculation and terrain-pitch estimate from `LC300_WHEEL_GEOMETRY_TARGETS.wheelbaseM` in `src/vehicle/config/lc300-wheel-anchors.js`. This removes two independent `2.85` literals from the runtime movement code and keeps those calculations aligned with the same published wheelbase target used by wheel-anchor validation.
 
 A regression test checks that the browser runtime references the shared target and does not reintroduce either hard-coded wheelbase literal. This is a source-of-truth consistency improvement only; it does not upgrade the kinematic model into four-wheel rigid-body physics or validate real LC300 handling.
+
+
+## 10 Parameterized kinematic model (2026-12-20)
+
+The first physics-code extraction is implemented in `src/physics/lc300-kinematic-model.js`. It moves the current prototype's steering limit, lateral-velocity damping, bicycle-model yaw response, traction cap, and rain / Crawl Control / differential-lock grip multipliers into named pure functions with unit tests.
+
+The values intentionally preserve the existing prototype behaviour. They are labelled provisional gameplay tuning, not OEM Toyota measurements. This change improves auditability and makes later calibration safer; it does **not** add suspension forces, four individual tyre-force models, chassis rigid-body dynamics, or a verified LC300 torque curve.
+
+The current terrain body-roll estimate also now uses the published front track target rather than a separate hard-coded 1.74 m denominator. Rear track is 1.668 m and remains available in the shared geometry target for future axle-specific modelling.
+
+Validation coverage added for steering taper, lateral damping bounds, yaw sign and wheelbase response, traction multipliers, terrain grip modes, and invalid numeric inputs. Browser smoke test and production build remain required CI gates for this change.
+
+
+## 11 Shared tyre radius for rendering and wheel rotation (2026-12-20)
+
+The nominal 265/55R20 tyre geometry is now represented once in `LC300_TYRE_GEOMETRY` (0.7995 m diameter, 0.39975 m radius). The procedural wheel mesh scaling and the wheel-spin angular-speed calculation both read this shared radius. This removes the previous 0.41 m wheel-spin radius, which was inconsistent with the nominal tyre-size calculation. It is still an unloaded nominal size; actual loaded rolling radius and tyre deflection remain uncalibrated.
