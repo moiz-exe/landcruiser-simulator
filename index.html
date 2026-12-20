@@ -1737,7 +1737,11 @@
       calculateTractionLimit,
       calculateTerrainGripMultiplier,
     } from './src/physics/lc300-kinematic-model.js';
-    import { calculateLc300PetrolOutput } from './src/physics/lc300-petrol-powertrain.js';
+    import {
+      calculateLc300PetrolOutput,
+      calculateLc300CoupledEngineRpm,
+      LC300_AJA0F_LOW_RANGE_RATIO,
+    } from './src/physics/lc300-petrol-powertrain.js';
 
     // =========================================================================
     // 1. GLOBAL CONFIGURATION, PALETTES & SHARED CONSTANTS
@@ -1841,9 +1845,6 @@
       grass:    { name: 'Grass',    grip: 0.78, drag: 0.028, bump: 0.016, dust: 0.3 },
       rock:     { name: 'Rock',     grip: 0.74, drag: 0.030, bump: 0.040, dust: 0.4 }
     };
-
-    // Authentic LC300 10-Speed Direct Shift Automatic Ratios (GA-F platform)
-    const GEAR_RATIOS = [0, 4.92, 3.26, 2.35, 1.94, 1.53, 1.19, 1.00, 0.80, 0.66, 0.61];
 
     const POWERTRAINS = [
       {
@@ -5479,7 +5480,7 @@
             // other selectable prototype powertrains retain their legacy tuning.
             const is4L = st.transferCase === '4L';
             const topCap = is4L ? 21.0 : eng.topMs;
-            const lowRangeMul = is4L ? 2.15 : 1.0;
+            const lowRangeMul = is4L ? LC300_AJA0F_LOW_RANGE_RATIO : 1.0;
             const gearRatioMul = st.transMode === 'manual' ? THREE.MathUtils.lerp(1.38, 0.76, (st.autoGear - 1) / 9) : 1.0;
             const petrolTorqueMul = st.engineIdx === 0
               ? calculateLc300PetrolOutput(st.rpm).torqueNm / 650
@@ -5644,7 +5645,7 @@
         st.gearDisplay = 'R';
         st.rpm = THREE.MathUtils.damp(st.rpm, st.engineOn ? eng.idle + Math.abs(fwdVel) * 240 : 0, 8, dt);
       } else {
-        const rangeScale = st.transferCase === '4L' ? 0.48 : 1.0;
+        const rangeScale = st.transferCase === '4L' ? 1 / LC300_AJA0F_LOW_RANGE_RATIO : 1.0;
         if (st.transMode === 'manual') {
           // Hold selected gear M1..M10; only auto-downshift if nearly stopped
           if (st.autoGear > 1 && st.speedKmh < 3.0) st.autoGear = 1;
@@ -5658,9 +5659,19 @@
           if (shifted) audio.playShift();
           st.gearDisplay = `D${st.autoGear}`;
         }
-        const gearSpan = Math.max(12, (st.autoGear * 19 + 14) * rangeScale);
-        const gearRpm = eng.idle + (st.speedKmh / gearSpan) * (eng.redline - eng.idle - 650) + throttleIn * 520;
-        st.rpm = THREE.MathUtils.damp(st.rpm, st.engineOn ? Math.min(eng.redline, gearRpm) : 0, 10, dt);
+        const coupled = calculateLc300CoupledEngineRpm({
+          speedMs: fwdVel,
+          gear: st.autoGear,
+          transferCase: st.transferCase,
+          tyreRadiusM: LC300_TYRE_GEOMETRY.nominalRadiusM,
+          idleRpm: eng.idle,
+          redlineRpm: eng.redline,
+        });
+        // A small low-speed flare approximates unlocked torque-converter slip;
+        // it fades with road speed and is provisional, not an OEM calibration.
+        const converterFlare = throttleIn * 450 * Math.max(0, 1 - Math.abs(fwdVel) / 8);
+        const gearRpm = Math.min(eng.redline, coupled.engineRpm + converterFlare);
+        st.rpm = THREE.MathUtils.damp(st.rpm, st.engineOn ? gearRpm : 0, 10, dt);
       }
 
       // Dual-tank 110L fuel consumption + interactive refueling at fuel station
