@@ -1726,7 +1726,7 @@
   <script type="module">
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
     import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js';
-    import { LC300_WHEEL_ANCHORS, LC300_WHEEL_AXLE_Z } from './src/vehicle/config/lc300-wheel-anchors.js';
+    import { LC300_WHEEL_ANCHORS, LC300_WHEEL_AXLE_Z } from './src/vehicle/config/lc300-wheel-anchors.js';\n    import { LC300_BODY_DIMENSION_TARGETS_M } from './src/vehicle/config/lc300-body-dimension-targets.js';\n    import { checkVehicleEnvelope, measureVehicleEnvelope } from './src/vehicle/geometry/dimension-validation.js';
 
     // =========================================================================
     // 1. GLOBAL CONFIGURATION, PALETTES & SHARED CONSTANTS
@@ -4070,7 +4070,7 @@
         includedMeshes++;
       });
 
-      const size = bounds.getSize(new THREE.Vector3());
+      const size = bounds.getSize(new THREE.Vector3());\n      const measuredEnvelope = measureVehicleEnvelope(bounds);\n      const bodyEnvelopeChecks = checkVehicleEnvelope(measuredEnvelope, LC300_BODY_DIMENSION_TARGETS_M, 0.02);
       const front = carModel.wheels.filter((wheel) => wheel.front);
       const rear = carModel.wheels.filter((wheel) => !wheel.front);
       const span = (wheels) => {
@@ -4109,7 +4109,7 @@
         note: 'Mesh envelope includes procedural accessories and is not an OEM homologation measurement. Tyre diameter is geometry-derived, not loaded rolling radius.'
       };
       console.groupCollapsed('[LC300] Procedural geometry audit');
-      console.table(report.measuredMeshEnvelope_m);
+      console.table(report.measuredMeshEnvelope_m);\n      console.table(report.bodyEnvelopeChecks);
       console.table({
         wheelbase_m: report.wheelbase_m,
         frontTrack_m: report.frontTrack_m,
