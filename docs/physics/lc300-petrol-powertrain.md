@@ -23,6 +23,12 @@ Toyota's cited public specification sheet does not provide a complete dynamomete
 
 Every result outside the published peak-torque band is marked estimated by the module.
 
+## AJA0F gearing and engine-speed coupling
+
+The model now uses the AJA0F forward ratios (4.923, 3.257, 2.349, 1.944, 1.532, 1.193, 1.000, 0.801, 0.661, 0.613), 3.307 axle final-drive ratio and 2.618 low-range ratio. These values are documented in Toyota service information for the V35A-FTS ZX and AJA0F configuration: [Toyota service specification page](https://www.jdmfsm.info/Auto/Japan/Toyota/Land%20Cruiser/J300%20Land%20Cruiser%20300%20%282021-%29/2021-2022%20Land%20Cruiser%20VJA300%20GRJ300%20FJA300%20Service%20Manual%20General%20%28N00403%29/N00403/manual/ncf/contents/NM100000001W3U1.html). The final-drive ratio also matches the published Pakistan-market specification baseline.
+
+Engine RPM is coupled to road speed through tyre radius, selected gear, final drive and transfer-case range. This is a locked-driveline kinematic estimate. The small low-speed converter flare is provisional; torque-converter slip and lock-up maps are not modelled.
+
 ## Runtime integration
 
 The existing acceleration response remains the prototype's kinematic model. For the petrol engine only, its previous peak acceleration setting is scaled by the calculated torque divided by 650 Nm. Other selectable prototype powertrains retain their existing behaviour and are not represented as Pakistan-market ZX configurations.
