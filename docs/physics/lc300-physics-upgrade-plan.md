@@ -1,0 +1,119 @@
+# LC300 Physics Upgrade — Baseline Audit and Implementation Plan
+
+**Target:** 2025 Pakistan-market Land Cruiser 300 ZX petrol (grade-to-VIN mapping still pending confirmation).  
+**Status:** Architecture plan only; no new physics implementation is claimed by this document.  
+**Vehicle specification source:** [Toyota Indus 2025 LC300 specification sheet](https://toyota-indus.com/wp-content/uploads/2025/11/LC-300-Spec-Sheet.pdf).
+
+## 1. Current repository baseline (audited)
+
+The current browser build is a standalone Three.js application in `index.html`. Three.js is loaded through an import map from jsDelivr. The current `package.json` does not declare Three.js, Rapier, or a React application entry point.
+
+The existing `stepPhysics(dt, nowSec)` routine is a custom 2D/kinematic vehicle approximation:
+- vehicle translation is integrated in the world X/Z plane;
+- forward and lateral velocity are reconstructed from heading;
+- yaw rate uses a bicycle-model expression with a hard-coded 2.85 m wheelbase;
+- steering angle is speed-limited and damped;
+- grip is selected from surface presets and multiplied by rain / terrain-mode modifiers;
+- obstacle collision uses a circular footprint against static AABBs.
+
+This is a useful playable prototype, but it is not a four-wheel rigid-body simulation. The current source contains no Rapier integration, no individual wheel suspension bodies, no tyre slip model, and no measured LC300 suspension hardpoints. The comment describing it as a “realistic SUV physics engine” should be understood as a prototype label, not a validated physical claim.
+
+## 2. Published vehicle constraints
+
+Use these as fixed reference targets from the Toyota Indus specification sheet:
+- wheelbase: 2.850 m;
+- front/rear track: 1.667 m / 1.668 m;
+- overall dimensions: 5.030 × 1.980 × 1.960 m;
+- minimum ground clearance: 0.240 m;
+- kerb mass range: 2,525–2,575 kg;
+- gross vehicle mass: 3,230 kg;
+- tyre: 265/55R20;
+- engine: V35A-FTS, 3,445 cc twin-turbo V6 petrol;
+- maximum power: 305 kW at 5,200 rpm;
+- maximum torque: 650 Nm at 2,000–3,600 rpm;
+- transmission: AJA0F 10-speed automatic.
+
+The nominal unloaded tyre diameter derived from 265/55R20 is approximately 0.774 m. This is a tyre-size calculation, not a measured loaded rolling radius.
+
+Do not treat the minimum ground-clearance figure as a direct wheel-centre or suspension-hardpoint measurement.
+
+## 3. Values that must remain provisional
+
+Toyota's public sheet does not publish the full data needed to reproduce vehicle dynamics. Keep the following as named, versioned tuning parameters with provenance:
+- front/rear sprung and unsprung mass distribution;
+- centre-of-gravity position and height;
+- suspension hardpoints, motion ratios, spring rates and damping;
+- anti-roll bar stiffness;
+- steering ratio, Ackermann geometry and steering assist curve;
+- gear ratios, final-drive mapping by range, shift schedule and torque-converter behaviour;
+- engine torque curve between published peak points;
+- tyre vertical stiffness, longitudinal/lateral friction curves and relaxation;
+- centre differential and axle differential torque distribution;
+- brake bias and ABS / stability-control intervention curves.
+
+A guessed value may be used for an early prototype only when it is explicitly labelled `estimated`, isolated from published specification data, and replaceable without code-wide edits.
+
+## 4. Recommended implementation architecture
+
+Keep the current game running while replacing the movement core in stages.
+
+### Stage A — data separation
+1. Keep the published vehicle specification in `src/vehicle/config/lc300-zx-2025-pk.ts`.
+2. Add a separate simulation-tuning object for estimated values; never mix estimates into the official spec object.
+3. Give every tuning field a unit, source/status, and revision note.
+4. Keep render dimensions, collision dimensions, and physics dimensions linked to one validated vehicle coordinate convention.
+
+### Stage B — physical chassis
+1. Add Rapier 3D as a pinned dependency after confirming compatibility with the current Vite/browser setup.
+2. Create a single chassis rigid body with a provisional mass inside the published kerb range.
+3. Use a simplified convex/compound collision shape, not the high-poly render mesh.
+4. Set the wheelbase and track from the published dimensions.
+5. Place wheel centres from the chosen 3D model or measured orthographic references; do not infer their offsets from the overall body envelope alone.
+6. Validate static ride height and ground clearance before tuning dynamic handling.
+
+### Stage C — wheel and suspension model
+1. Implement four independent wheel contact queries / suspension forces.
+2. Add spring and damper forces with explicit compression and rebound limits.
+3. Add anti-roll coupling only after single-wheel response is stable.
+4. Use separate visual wheel transforms driven by physics suspension travel.
+5. Validate kerb crossing, articulation, bump response and body roll at low speed.
+
+### Stage D — powertrain
+1. Implement a torque curve data table anchored to the published 650 Nm peak and 305 kW peak.
+2. Keep the interpolated curve marked as estimated until OEM dynamometer data is available.
+3. Implement 10 forward gear states and a documented shift controller; exact ratios remain unknown until sourced.
+4. Model high/low transfer case and terrain modes as distinct driveline behaviours, not arbitrary grip multipliers.
+5. Add engine braking, torque-converter slip and throttle response in separate steps.
+
+### Stage E — tyres, brakes and stability
+1. Start with a stable combined-slip tyre approximation.
+2. Calibrate longitudinal and lateral grip independently by surface.
+3. Add load sensitivity and transient response only after baseline handling is stable.
+4. Add brake force distribution and ABS before stability-control intervention.
+5. Ensure rain, sand, gravel, mud and rock modify tyre-ground interaction rather than granting unexplained global grip bonuses.
+
+### Stage F — validation and regression
+Create repeatable test scenes and record:
+- 0–100 km/h acceleration (do not claim OEM accuracy without a verified reference);
+- steady-state turning circle and steering response;
+- braking distance at several speeds;
+- body roll and pitch under repeatable manoeuvres;
+- suspension travel over a standard bump;
+- gradeability and low-speed crawl behaviour;
+- split-friction braking / acceleration;
+- frame-rate and physics-step stability on the target browser hardware.
+
+Each test should store build hash, physics timestep, tuning revision, initial conditions and measured result. Compare to authoritative test data where available; otherwise report the result as an internal game target, not a real LC300 measurement.
+
+## 5. Acceptance gates
+
+- **Spec gate:** published values trace to Toyota Indus; estimates are explicitly marked.
+- **Geometry gate:** chassis, wheelbase and track agree with validated model measurements.
+- **Static gate:** stable suspension equilibrium with plausible ride height and no collider penetration.
+- **Handling gate:** steering, braking and surface transitions are repeatable and do not rely on hidden speed boosts.
+- **Performance gate:** physics remains stable at variable render frame rates using a fixed physics timestep.
+- **Regression gate:** existing controls, camera modes, missions and environment remain usable after each migration stage.
+
+## 6. Immediate next engineering task
+
+Before changing the movement engine, audit the procedural vehicle's wheel anchor coordinates and visual body dimensions against the published envelope. Then implement a standalone vehicle-dimension validation helper and report the current model's measured bounding box, wheelbase and track. Do not tune spring rates or engine gearing until those measurements are correct.
