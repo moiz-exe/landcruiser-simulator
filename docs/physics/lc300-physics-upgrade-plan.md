@@ -56,6 +56,7 @@ A guessed value may be used for an early prototype only when it is explicitly la
 ## 4. Implemented foundations and remaining work
 
 - Published-anchor petrol torque curve: 650 Nm at 2,000–3,600 rpm and 305 kW at 5,200 rpm. Interpolation outside the published anchors is explicitly estimated; see [petrol powertrain model](./lc300-petrol-powertrain.md).
+- AJA0F gear, final-drive and 4L low-range ratios now drive the prototype's engine-speed coupling. Torque-converter behaviour remains estimated.
 - Four-corner spring/damper/bump-stop and anti-roll force calculations are implemented and tested, but are not connected to the live chassis integrator; see [suspension foundation](./four-corner-suspension-foundation.md).
 - Current live movement remains a custom kinematic approximation. No full rigid-body chassis, wheel-contact suspension simulation, calibrated tyre model, or OEM suspension hardpoint data is present.
 
