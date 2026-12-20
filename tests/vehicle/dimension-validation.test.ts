@@ -4,6 +4,8 @@ import {
   checkWheelGeometry,
   measureWheelGeometry,
   nominalTyreDiameterMm,
+  checkVehicleEnvelope,
+  measureVehicleEnvelope,
 } from "../../src/vehicle/geometry/dimension-validation.ts";
 import { LC300_BODY_DIMENSION_TARGETS_M } from "../../src/vehicle/config/lc300-body-dimension-targets.js";
 
