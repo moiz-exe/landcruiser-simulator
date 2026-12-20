@@ -1726,6 +1726,7 @@
   <script type="module">
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
     import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js';
+    import { LC300_WHEEL_ANCHORS, LC300_WHEEL_AXLE_Z } from './src/vehicle/config/lc300-wheel-anchors.js';
 
     // =========================================================================
     // 1. GLOBAL CONFIGURATION, PALETTES & SHARED CONSTANTS
@@ -3019,8 +3020,8 @@
       // -----------------------------------------------------------------------
       // B. SCULPTED LC300 BODY SHELL (Beveled Sides, Double-Dome Hood, Flares)
       // -----------------------------------------------------------------------
-      const wheelZFront = 1.425;
-      const wheelZRear = -1.425;
+      const wheelZFront = LC300_WHEEL_AXLE_Z.front;
+      const wheelZRear = LC300_WHEEL_AXLE_Z.rear;
       const archR = 0.495;
 
       // Smoothly beveled extruded side profile with accurate LC300 proportions
@@ -3914,14 +3915,8 @@
         return g;
       }
 
-      // Published Pakistan LC300 track targets: 1.667 m front / 1.668 m rear.
-      // Local X is symmetric about the vehicle centreline.
-      const wheelData = [
-        { name: 'FL', x: 0.8335, z: wheelZFront, front: true, left: true },
-        { name: 'FR', x: -0.8335, z: wheelZFront, front: true, left: false },
-        { name: 'RL', x: 0.834, z: wheelZRear, front: false, left: true },
-        { name: 'RR', x: -0.834, z: wheelZRear, front: false, left: false }
-      ];
+      // Shared source of truth also consumed by automated geometry tests.
+      const wheelData = LC300_WHEEL_ANCHORS;
 
       const wheels = [];
       const suspensionStruts = [];
