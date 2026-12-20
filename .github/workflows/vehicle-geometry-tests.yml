@@ -10,6 +10,7 @@ on:
       - "package.json"
       - "vite.config.ts"
       - "tsconfig.json"
+      - "playwright.config.ts"
       - ".github/workflows/**"
   push:
     branches: [main]
@@ -21,6 +22,7 @@ on:
       - "package.json"
       - "vite.config.ts"
       - "tsconfig.json"
+      - "playwright.config.ts"
       - ".github/workflows/**"
 
 jobs:
@@ -35,7 +37,11 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Install Chromium for browser smoke tests
+        run: npx playwright install --with-deps chromium
       - name: Run vehicle geometry tests
         run: npm run test:vehicle
+      - name: Run browser runtime smoke test
+        run: npm run test:browser
       - name: Build production simulator
         run: npm run build
