@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" role="img" aria-labelledby="title desc">
+<title id="title">Simulator systems overview</title><desc id="desc">Infographic showing vehicle systems, world environments, and simulation features.</desc>
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#091827"/><stop offset="1" stop-color="#172e3d"/></linearGradient><linearGradient id="panel" x2="0" y2="1"><stop stop-color="#203c4d"/><stop offset="1" stop-color="#142a38"/></linearGradient></defs>
+<rect width="1200" height="560" rx="28" fill="url(#bg)"/>
+<text x="64" y="74" fill="#f5f7f5" font-family="Arial,sans-serif" font-size="30" font-weight="800" letter-spacing="2">BUILT FOR THE DRIVE</text>
+<text x="66" y="108" fill="#9db5c0" font-family="Arial,sans-serif" font-size="16">A growing collection of vehicle, world and simulation systems</text>
+<g font-family="Arial,sans-serif">
+ <rect x="55" y="150" width="345" height="335" rx="20" fill="url(#panel)" stroke="#416174"/>
+ <rect x="427" y="150" width="345" height="335" rx="20" fill="url(#panel)" stroke="#416174"/>
+ <rect x="799" y="150" width="345" height="335" rx="20" fill="url(#panel)" stroke="#416174"/>
+ <g fill="#eebd7e"><circle cx="94" cy="194" r="17"/><circle cx="466" cy="194" r="17"/><circle cx="838" cy="194" r="17"/></g>
+ <g fill="#102332" font-size="17" font-weight="800" text-anchor="middle"><text x="94" y="200">01</text><text x="466" y="200">02</text><text x="838" y="200">03</text></g>
+ <g fill="#fff" font-size="23" font-weight="800"><text x="80" y="250">VEHICLE</text><text x="452" y="250">ENVIRONMENTS</text><text x="824" y="250">SIMULATION</text></g>
+ <g fill="#b8cbd1" font-size="17">
+  <text x="80" y="294">Cockpit &amp; camera views</text><text x="80" y="330">Driving controls</text><text x="80" y="366">4H / 4L modes</text><text x="80" y="402">Differential lock</text><text x="80" y="438">Customization</text>
+  <text x="452" y="294">City streets</text><text x="452" y="330">Highways</text><text x="452" y="366">Mountain routes</text><text x="452" y="402">Desert &amp; off-road</text><text x="452" y="438">Village landscapes</text>
+  <text x="824" y="294">Traffic systems</text><text x="824" y="330">Weather &amp; lighting</text><text x="824" y="366">Collision handling</text><text x="824" y="402">Audio &amp; effects</text><text x="824" y="438">Keyboard &amp; touch</text>
+ </g>
+ <g fill="none" stroke="#eebd7e" stroke-width="3" stroke-linecap="round"><path d="M80 465h275"/><path d="M452 465h275"/><path d="M824 465h275"/></g>
+</g>
+<text x="600" y="527" fill="#8faab5" font-family="Arial,sans-serif" font-size="13" text-anchor="middle" letter-spacing="2">FEATURES SHOWN ARE PART OF AN EVOLVING DEVELOPMENT BUILD</text>
+</svg>
