@@ -1,0 +1,11 @@
+Model Information:
+* title:	300 land cruiser
+* source:	https://sketchfab.com/3d-models/300-land-cruiser-60b30561361645bc9e16a8f299ce8f28
+* author:	YOYO (https://sketchfab.com/yarik031206)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "300 land cruiser" (https://sketchfab.com/3d-models/300-land-cruiser-60b30561361645bc9e16a8f299ce8f28) by YOYO (https://sketchfab.com/yarik031206) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
