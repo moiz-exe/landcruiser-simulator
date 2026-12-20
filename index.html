@@ -1729,6 +1729,14 @@
     import { LC300_WHEEL_ANCHORS, LC300_WHEEL_AXLE_Z, LC300_WHEEL_GEOMETRY_TARGETS } from './src/vehicle/config/lc300-wheel-anchors.js';
     import { LC300_BODY_DIMENSION_TARGETS_M } from './src/vehicle/config/lc300-body-dimension-targets.js';
     import { checkVehicleEnvelope, measureVehicleEnvelope } from './src/vehicle/geometry/dimension-validation.js';
+    import {
+      LC300_KINEMATIC_TUNING,
+      calculateSteeringLimit,
+      calculateLateralDampingFactor,
+      calculateYawRate,
+      calculateTractionLimit,
+      calculateTerrainGripMultiplier,
+    } from './src/physics/lc300-kinematic-model.js';
 
     // =========================================================================
     // 1. GLOBAL CONFIGURATION, PALETTES & SHARED CONSTANTS
@@ -5415,13 +5423,13 @@
       const surfaceKey = getSurfaceType(st.x, st.z);
       st.surface = surfaceKey;
       const surf = SURFACE_PROPS[surfaceKey] || SURFACE_PROPS.asphalt;
-      const wetGripMul = st.weather === 'rain' ? 0.78 : 1.0;
+      const wetGripMul = calculateTerrainGripMultiplier('rain', st.weather === 'rain');
       const eng = POWERTRAINS[st.engineIdx] || POWERTRAINS[0];
       const dm = DRIVE_MODES[st.driveModeIdx] || DRIVE_MODES[1];
       // Multi-Terrain Select & Center Diff Lock traction boosts on loose Pakistani trails
       const isOffroad = ['dirt', 'mud', 'sand', 'rock', 'gravel'].includes(surfaceKey);
-      const mtsGripBonus = (st.crawlControl && isOffroad) ? 1.24 : 1.0;
-      const diffLockBonus = (st.diffLock && isOffroad) ? 1.25 : 1.0;
+      const mtsGripBonus = calculateTerrainGripMultiplier('crawlControl', st.crawlControl && isOffroad);
+      const diffLockBonus = calculateTerrainGripMultiplier('diffLock', st.diffLock && isOffroad);
       // Use the least-grippy wheel contact so split-surface transitions cannot retain full centre grip.
       const wheelGrip = carModel.wheels.reduce((grip, wheel) => {
         const wx = st.x + Math.cos(st.heading) * wheel.baseX + Math.sin(st.heading) * wheel.baseZ;
@@ -5443,9 +5451,9 @@
 
       // Speed-sensitive steering (authentic heavy GA-F luxury SUV feel, tightened in Sport/Sport+)
       const speedRatio = Math.min(1, st.speedKmh / 160);
-      const maxSteer = THREE.MathUtils.lerp(0.56, 0.22, speedRatio) * (st.driveModeIdx >= 2 ? 0.96 : 1.0);
+      const maxSteer = calculateSteeringLimit(st.speedKmh, st.driveModeIdx >= 2);
       const targetSteer = steerRaw * maxSteer;
-      st.steerAngle = THREE.MathUtils.damp(st.steerAngle, targetSteer, 7.2 * dm.steerMul, dt);
+      st.steerAngle = THREE.MathUtils.damp(st.steerAngle, targetSteer, LC300_KINEMATIC_TUNING.steering.dampingRate * dm.steerMul, dt);
 
       // Compute local forward & right unit vectors
       const fwdX = Math.sin(st.heading);
@@ -5505,9 +5513,9 @@
 
       // Limit driven-wheel force by available tire grip; 4L and the centre lock
       // improve low-speed traction without creating unlimited grip.
-      const lowRangeTraction = st.transferCase === '4L' ? 1.12 : 1.0;
-      const lockTraction = st.diffLock && isOffroad ? 1.10 : 1.0;
-      const tractionLimit = 9.81 * effGrip * lowRangeTraction * lockTraction;
+      const lowRangeTraction = st.transferCase === '4L' ? LC300_KINEMATIC_TUNING.traction.lowRangeMultiplier : 1.0;
+      const lockTraction = st.diffLock && isOffroad ? LC300_KINEMATIC_TUNING.traction.diffLockMultiplier : 1.0;
+      const tractionLimit = calculateTractionLimit(effGrip, st.transferCase === '4L', st.diffLock && isOffroad);
       driveAccel = THREE.MathUtils.clamp(driveAccel, -tractionLimit, tractionLimit);
 
       // Rolling resistance + aerodynamic drag + gravity slope component
@@ -5524,15 +5532,15 @@
       }
 
       // Lateral tire grip & drifting (lower grip when handbraking or on sand/mud/rain)
-      const driftGrip = (hbActive && Math.abs(fwdVel) > 6) ? 0.36 : 1.0;
-      const latDamp = Math.exp(-effGrip * driftGrip * 8.2 * dt);
+      const driftGrip = hbActive && Math.abs(fwdVel) > LC300_KINEMATIC_TUNING.lateral.handbrakeDriftSpeedMs ? LC300_KINEMATIC_TUNING.lateral.handbrakeGripMultiplier : 1.0;
+      const latDamp = calculateLateralDampingFactor(effGrip * driftGrip, dt);
       const prevLat = Math.abs(latVel);
       latVel *= latDamp;
 
       // Steering yaw kinematics
       const wheelbase = LC300_WHEEL_GEOMETRY_TARGETS.wheelbaseM;
-      const turnRate = (fwdVel / wheelbase) * Math.tan(st.steerAngle) * (0.85 + (1 - effGrip) * 0.12);
-      st.heading += turnRate * dt * (hbActive && Math.abs(fwdVel) > 6 ? 1.48 : 1.0);
+      const turnRate = calculateYawRate(fwdVel, wheelbase, st.steerAngle, effGrip);
+      st.heading += turnRate * dt * (hbActive && Math.abs(fwdVel) > LC300_KINEMATIC_TUNING.yaw.handbrakeYawSpeedMs ? LC300_KINEMATIC_TUNING.yaw.handbrakeMultiplier : 1.0);
 
       // Reconstruct world velocity
       const nFwdX = Math.sin(st.heading);
@@ -5613,7 +5621,7 @@
       const leftGround = wheelTerrain.filter((sample) => sample.wheel.baseX > 0).reduce((sum, sample) => sum + sample.groundY, 0) / 2;
       const rightGround = wheelTerrain.filter((sample) => sample.wheel.baseX < 0).reduce((sum, sample) => sum + sample.groundY, 0) / 2;
       const terrainPitch = -Math.atan2(frontGround - rearGround, LC300_WHEEL_GEOMETRY_TARGETS.wheelbaseM);
-      const terrainRoll = Math.atan2(leftGround - rightGround, 1.74);
+      const terrainRoll = Math.atan2(leftGround - rightGround, LC300_WHEEL_GEOMETRY_TARGETS.frontTrackM);
       st.speedMs = Math.hypot(st.vx, st.vz);
       st.speedKmh = st.speedMs * 3.6;
 
