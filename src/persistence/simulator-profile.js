@@ -26,7 +26,10 @@ export function sanitizeSimulatorProfile(input, limits) {
   if (!input || typeof input !== "object" || Array.isArray(input)) return null;
   const custom = input.custom && typeof input.custom === "object" ? input.custom : input;
   const plate = typeof custom.plate === "string"
-    ? custom.plate.replace(/[<>\\u0000-\\u001f]/g, "").trim().slice(0, 12)
+    ? Array.from(custom.plate).filter((character) => {
+      const code = character.charCodeAt(0);
+      return character !== "<" && character !== ">" && code >= 32 && code !== 127;
+    }).join("").trim().slice(0, 12)
     : DEFAULT_PROFILE.plate;
 
   return Object.freeze({
