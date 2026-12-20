@@ -1,5 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {
+  LC300_KINEMATIC_TUNING,
+  calculateSteeringLimit,
+  calculateLateralDampingFactor,
+  calculateYawRate,
+  calculateTractionLimit,
+  calculateTerrainGripMultiplier,
+} from "../../src/physics/lc300-kinematic-model.js";
 import { readFile } from "node:fs/promises";
 import { LC300_WHEEL_GEOMETRY_TARGETS } from "../../src/vehicle/config/lc300-wheel-anchors.js";
 import {
@@ -78,4 +86,53 @@ test("browser driving physics uses the shared published wheelbase target", async
   assert.match(html, /LC300_WHEEL_GEOMETRY_TARGETS\.wheelbaseM/);
   assert.doesNotMatch(html, /const wheelbase = 2\.85/);
   assert.doesNotMatch(html, /Math\.atan2\(frontGround - rearGround, 2\.85\)/);
+});
+
+
+test("kinematic steering limit tapers with speed and sport mode", () => {
+  assert.equal(calculateSteeringLimit(0, false), 0.56);
+  assert.equal(calculateSteeringLimit(160, false), 0.22);
+  assert.ok(calculateSteeringLimit(80, true) < calculateSteeringLimit(80, false));
+  assert.equal(calculateSteeringLimit(400, false), 0.22);
+});
+
+test("lateral damping is stable, bounded and stronger with grip", () => {
+  const highGrip = calculateLateralDampingFactor(1, 1 / 60);
+  const lowGrip = calculateLateralDampingFactor(0.3, 1 / 60);
+  assert.ok(highGrip > 0 && highGrip < 1);
+  assert.ok(lowGrip > highGrip);
+  assert.equal(calculateLateralDampingFactor(0, 1 / 60), 1);
+});
+
+test("yaw rate follows the bicycle-model wheelbase and steering angle", () => {
+  const straight = calculateYawRate(15, 2.85, 0, 1);
+  const left = calculateYawRate(15, 2.85, 0.2, 1);
+  const reverse = calculateYawRate(-15, 2.85, 0.2, 1);
+  assert.equal(straight, 0);
+  assert.ok(left > 0);
+  assert.ok(reverse < 0);
+});
+
+test("traction limit applies grip and low-range / diff-lock multipliers", () => {
+  const normal = calculateTractionLimit(0.8, false, false);
+  const lowRange = calculateTractionLimit(0.8, true, false);
+  const locked = calculateTractionLimit(0.8, false, true);
+  assert.ok(lowRange > normal);
+  assert.ok(locked > normal);
+  assert.equal(calculateTractionLimit(0.8, true, true), normal * LC300_KINEMATIC_TUNING.traction.lowRangeMultiplier * LC300_KINEMATIC_TUNING.traction.diffLockMultiplier);
+});
+
+test("terrain mode grip multipliers are named and independently testable", () => {
+  assert.equal(calculateTerrainGripMultiplier("rain", true), 0.78);
+  assert.equal(calculateTerrainGripMultiplier("crawlControl", true), 1.24);
+  assert.equal(calculateTerrainGripMultiplier("diffLock", true), 1.25);
+  assert.equal(calculateTerrainGripMultiplier("rain", false), 1);
+  assert.throws(() => calculateTerrainGripMultiplier("unknown", true), RangeError);
+});
+
+test("kinematic helper functions reject invalid numeric inputs", () => {
+  assert.throws(() => calculateSteeringLimit(NaN, false), RangeError);
+  assert.throws(() => calculateLateralDampingFactor(1, 0), RangeError);
+  assert.throws(() => calculateYawRate(1, 0, 0.2, 1), RangeError);
+  assert.throws(() => calculateTractionLimit(-1, false, false), RangeError);
 });
