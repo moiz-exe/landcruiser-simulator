@@ -1,9 +1,24 @@
-# Live wheel-anchor validation
+# LC300 geometry validation
 
-The procedural vehicle and the automated tests now consume the same source file:
-`src/vehicle/config/lc300-wheel-anchors.js`.
+The procedural scene startup audit measures its mesh envelope, wheel anchors and visual tyre geometry. Exterior-dimension targets are centralized and checked through a reusable world-space envelope function.
 
-The browser imports that module to build its four wheel assemblies. The test suite imports the same values and checks the resulting wheelbase and axle tracks against the published Toyota Indus targets. This avoids a separate hard-coded test fixture silently drifting away from the game.
+## Reference targets
+
+Toyota Indus publishes these 2025 LC 300 baseline dimensions:
+
+- Length: 5.03 m
+- Width: 1.98 m
+- Height: 1.96 m
+
+Source: [Toyota Indus LC 300 specification sheet](https://toyota-indus.com/wp-content/uploads/2025/11/LC-300-Spec-Sheet.pdf), vehicle code VJA300R-GNUZZ.
+
+The simulator axis convention is X = width, Y = height and Z = length. The measurement helper accepts a Three.js Box3-compatible object with world-space min and max vectors. The check helper returns target, measured value, delta and tolerance result for each dimension.
+
+## Interpretation and limitations
+
+The procedural audit measures the current mesh envelope, including included accessories. It does not establish OEM body-panel dimensions or homologation compliance. Mirrors, roof rails, steps, bumpers, underbody parts and other add-ons may cause the rendered envelope to differ from Toyota’s published overall dimensions. The 0.02 m threshold is a diagnostic tolerance, not a Toyota manufacturing tolerance.
+
+Wheel-anchor checks validate configured prototype coordinates against published wheelbase and track targets; they do not validate OEM suspension hardpoints or vehicle dynamics.
 
 Run locally:
 
@@ -11,9 +26,3 @@ Run locally:
 npm install
 npm run test:vehicle
 ```
-
-A GitHub Actions workflow runs the same test command when relevant vehicle geometry files change.
-
-## Scope
-
-This verifies the configured wheel anchor coordinates used by the procedural scene. It does not validate suspension hardpoints, tyre deformation, the rendered body envelope, actual runtime transforms after animation, or vehicle dynamics. Those still require browser inspection and model validation.

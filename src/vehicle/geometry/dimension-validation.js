@@ -33,3 +33,23 @@ export function checkWheelGeometry(measured, targets, toleranceM = 0.002) {
     return { name, expectedM, measuredM, deltaM, withinTolerance: Math.abs(deltaM) <= toleranceM };
   });
 }
+
+/** Measure a world-space envelope. Simulator axes: X=width, Y=height, Z=length. */
+export function measureVehicleEnvelope(bounds) {
+  for (const axis of ['x', 'y', 'z']) {
+    const min = bounds?.min?.[axis], max = bounds?.max?.[axis];
+    if (!Number.isFinite(min) || !Number.isFinite(max) || max < min) throw new TypeError('Invalid vehicle envelope bounds on axis ' + axis + '.');
+  }
+  return { length: bounds.max.z - bounds.min.z, width: bounds.max.x - bounds.min.x, height: bounds.max.y - bounds.min.y };
+}
+
+/** Compare measured length/width/height against published metre targets. */
+export function checkVehicleEnvelope(measured, targets, toleranceM = 0.02) {
+  if (!Number.isFinite(toleranceM) || toleranceM < 0) throw new RangeError('Envelope tolerance must be finite and non-negative.');
+  return ['length', 'width', 'height'].map((name) => {
+    const expectedM = targets?.[name], measuredM = measured?.[name];
+    if (!Number.isFinite(expectedM) || expectedM <= 0 || !Number.isFinite(measuredM) || measuredM < 0) throw new TypeError('Invalid vehicle envelope dimension: ' + name + '.');
+    const deltaM = measuredM - expectedM;
+    return { name, expectedM, measuredM, deltaM, withinTolerance: Math.abs(deltaM) <= toleranceM };
+  });
+}
