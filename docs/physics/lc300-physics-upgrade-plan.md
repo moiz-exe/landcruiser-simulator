@@ -33,7 +33,7 @@ Use these as fixed reference targets from the Toyota Indus specification sheet:
 - maximum torque: 650 Nm at 2,000–3,600 rpm;
 - transmission: AJA0F 10-speed automatic.
 
-The nominal unloaded tyre diameter derived from 265/55R20 is approximately 0.774 m. This is a tyre-size calculation, not a measured loaded rolling radius.
+The nominal unloaded tyre diameter derived from 265/55R20 is approximately 0.7995 m. This is a tyre-size calculation, not a measured loaded rolling radius.
 
 Do not treat the minimum ground-clearance figure as a direct wheel-centre or suspension-hardpoint measurement.
 
