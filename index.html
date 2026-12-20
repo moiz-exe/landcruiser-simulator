@@ -4970,13 +4970,14 @@
     const _pDummy = new THREE.Object3D();
 
     function spawnParticle(x, y, z, vx, vy, vz, scale, maxLife, colorHex) {
-      const p = pPool[pCursor];
+      const particleIndex = pCursor;
+      const p = pPool[particleIndex];
       pCursor = (pCursor + 1) % MAX_PARTICLES;
       p.active = true; p.x = x; p.y = y; p.z = z;
       p.vx = vx; p.vy = vy; p.vz = vz;
       p.scale = scale; p.life = 0; p.maxLife = maxLife;
       _c1.setHex(colorHex);
-      particleMesh.setColorAt(pCursor, _c1);
+      particleMesh.setColorAt(particleIndex, _c1);
     }
 
     function updateParticles(dt) {
@@ -5475,9 +5476,12 @@
           const nx = dx / d, nz = dz / d;
           st.x += nx * pen;
           st.z += nz * pen;
-          const impactSpd = Math.abs(st.vx * nx + st.vz * nz);
-          st.vx = (st.vx - nx * (st.vx * nx + st.vz * nz) * 1.25) * 0.65;
-          st.vz = (st.vz - nz * (st.vx * nx + st.vz * nz) * 1.25) * 0.65;
+          // Resolve both velocity components from the same pre-impact normal speed.
+          // Do not let the X response alter the value used by the Z response.
+          const normalVelocity = st.vx * nx + st.vz * nz;
+          const impactSpd = Math.abs(normalVelocity);
+          st.vx = (st.vx - nx * normalVelocity * 1.25) * 0.65;
+          st.vz = (st.vz - nz * normalVelocity * 1.25) * 0.65;
           if (impactSpd > 3.2) {
             onCollisionImpact(impactSpd);
           }
@@ -6617,6 +6621,10 @@
     let frameId = 0;
     let lastTimeMs = performance.now();
     const startWallMs = lastTimeMs;
+    // Fixed-step vehicle simulation keeps handling consistent across variable render rates.
+    const PHYSICS_STEP = 1 / 60;
+    const MAX_PHYSICS_STEPS_PER_FRAME = 3;
+    let physicsAccumulator = 0;
 
     function afterDraw(cb) {
       try {
@@ -6648,8 +6656,31 @@
       lastTimeMs = nowMs;
       const nowSec = (nowMs - startWallMs) / 1000;
 
+      if (simState.screen === 'playing') {
+        // Accumulate render time and advance vehicle physics in stable 1/60 s steps.
+        // Clamp catch-up work after a slow frame to avoid a spiral of death.
+        physicsAccumulator = Math.min(
+          physicsAccumulator + dt,
+          PHYSICS_STEP * MAX_PHYSICS_STEPS_PER_FRAME
+        );
+        let physicsSteps = 0;
+        while (
+          physicsAccumulator >= PHYSICS_STEP &&
+          physicsSteps < MAX_PHYSICS_STEPS_PER_FRAME
+        ) {
+          stepPhysics(PHYSICS_STEP, nowSec);
+          physicsAccumulator -= PHYSICS_STEP;
+          physicsSteps++;
+        }
+        updateHUD(nowMs);
+      } else {
+        // Never carry menu or paused time into the next driving session.
+        physicsAccumulator = 0;
+      }
+
+      // World presentation can continue on the title screen, but the parked
+      // player's vehicle must only receive physics updates during active play.
       if (simState.screen !== 'paused') {
-        stepPhysics(dt, nowSec);
         updateTraffic(dt, nowSec);
         updateParticles(dt);
         updateEnvironment(dt);
@@ -6657,7 +6688,6 @@
 
       updateCamera(dt, nowSec);
       updateRainOverlay(dt, simState.weather === 'rain' && simState.weatherFxOn, simState.speedKmh);
-      if (simState.screen === 'playing') updateHUD(nowMs);
 
       renderer.render(scene, camera);
 
