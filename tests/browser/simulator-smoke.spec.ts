@@ -10,6 +10,29 @@ test('simulator boots, renders WebGL, and enters driving mode', async ({ page })
 
   const canvas = page.locator('#viewport canvas');
   await expect(canvas).toHaveCount(1);
+
+  // Verify the live procedural vehicle audit, not just that WebGL created a canvas.
+  const geometryAudit = await page.evaluate(() => (window as Window & {
+    lc300GeometryAudit?: {
+      wheelbase_m: number;
+      frontTrack_m: number;
+      rearTrack_m: number;
+      visualTyreDiameter_m: number;
+      includedMeshCount: number;
+      measuredMeshEnvelope_m: { length: number; width: number; height: number };
+    };
+  }).lc300GeometryAudit);
+  expect(geometryAudit).toBeDefined();
+  expect(geometryAudit!.wheelbase_m).toBeCloseTo(2.85, 3);
+  expect(geometryAudit!.frontTrack_m).toBeCloseTo(1.667, 3);
+  expect(geometryAudit!.rearTrack_m).toBeCloseTo(1.668, 3);
+  expect(geometryAudit!.visualTyreDiameter_m).toBeGreaterThan(0.78);
+  expect(geometryAudit!.visualTyreDiameter_m).toBeLessThan(0.82);
+  expect(geometryAudit!.includedMeshCount).toBeGreaterThan(20);
+  for (const dimension of Object.values(geometryAudit!.measuredMeshEnvelope_m)) {
+    expect(Number.isFinite(dimension)).toBe(true);
+    expect(dimension).toBeGreaterThan(0);
+  }
   const canvasSize = await canvas.evaluate((element: HTMLCanvasElement) => ({
     width: element.width,
     height: element.height,
