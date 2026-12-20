@@ -6,6 +6,12 @@
  * behaviour are explicitly estimated interpolation, not Toyota test data.
  */
 
+export const LC300_AJA0F_GEAR_RATIOS = Object.freeze([
+  0, 4.923, 3.257, 2.349, 1.944, 1.532, 1.193, 1.0, 0.801, 0.661, 0.613,
+]);
+export const LC300_AJA0F_FINAL_DRIVE_RATIO = 3.307;
+export const LC300_AJA0F_LOW_RANGE_RATIO = 2.618;
+
 export const LC300_PETROL_POWERTRAIN = Object.freeze({
   idleRpm: 680,
   redlineRpm: 6200,
@@ -70,5 +76,51 @@ export function calculateLc300PetrolOutput(rpm) {
     powerKw,
     region,
     estimated: region !== "published-peak-torque-band",
+  });
+}
+
+/**
+ * Kinematic engine-speed coupling from tyre road speed through the AJA0F
+ * gearset, axle final drive and transfer-case low range.
+ *
+ * Gear/final-drive/low-range ratios are from Toyota service specifications.
+ * This is a locked-driveline estimate; torque-converter slip is not modelled.
+ */
+export function calculateLc300CoupledEngineRpm({
+  speedMs,
+  gear,
+  transferCase = "4H",
+  tyreRadiusM,
+  idleRpm = LC300_PETROL_POWERTRAIN.idleRpm,
+  redlineRpm = LC300_PETROL_POWERTRAIN.redlineRpm,
+}) {
+  for (const [name, value] of Object.entries({ speedMs, gear, tyreRadiusM, idleRpm, redlineRpm })) {
+    finite(name, value);
+  }
+  if (tyreRadiusM <= 0 || idleRpm < 0 || redlineRpm <= idleRpm) {
+    throw new RangeError("Tyre radius and engine speed limits must be positive and ordered.");
+  }
+  if (!Number.isInteger(gear) || gear < 1 || gear > 10) {
+    throw new RangeError("gear must be an integer from 1 through 10.");
+  }
+  if (transferCase !== "4H" && transferCase !== "4L") {
+    throw new RangeError("transferCase must be 4H or 4L.");
+  }
+
+  const wheelRpm = (Math.abs(speedMs) / (2 * Math.PI * tyreRadiusM)) * 60;
+  const transferRatio = transferCase === "4L" ? LC300_AJA0F_LOW_RANGE_RATIO : 1;
+  const rawEngineRpm =
+    wheelRpm *
+    LC300_AJA0F_GEAR_RATIOS[gear] *
+    LC300_AJA0F_FINAL_DRIVE_RATIO *
+    transferRatio;
+  const engineRpm = Math.min(redlineRpm, Math.max(idleRpm, rawEngineRpm));
+
+  return Object.freeze({
+    wheelRpm,
+    rawEngineRpm,
+    engineRpm,
+    transferRatio,
+    gearRatio: LC300_AJA0F_GEAR_RATIOS[gear],
   });
 }
