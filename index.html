@@ -4072,9 +4072,6 @@
         includedMeshes++;
       });
 
-      const size = bounds.getSize(new THREE.Vector3());
-      const measuredEnvelope = measureVehicleEnvelope(bounds);
-      const bodyEnvelopeChecks = checkVehicleEnvelope(measuredEnvelope, LC300_BODY_DIMENSION_TARGETS_M, 0.02);
       const measuredEnvelope = measureVehicleEnvelope(bounds);
       const bodyEnvelopeChecks = checkVehicleEnvelope(measuredEnvelope, LC300_BODY_DIMENSION_TARGETS_M, 0.02);
       const front = carModel.wheels.filter((wheel) => wheel.front);
