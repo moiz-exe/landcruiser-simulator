@@ -5450,7 +5450,6 @@
       const hbActive = st.handbrake || keys.has('Space') || touchInput.handbrake || st.gearMode === 'P';
 
       // Speed-sensitive steering (authentic heavy GA-F luxury SUV feel, tightened in Sport/Sport+)
-      const speedRatio = Math.min(1, st.speedKmh / 160);
       const maxSteer = calculateSteeringLimit(st.speedKmh, st.driveModeIdx >= 2);
       const targetSteer = steerRaw * maxSteer;
       st.steerAngle = THREE.MathUtils.damp(st.steerAngle, targetSteer, LC300_KINEMATIC_TUNING.steering.dampingRate * dm.steerMul, dt);
