@@ -1737,6 +1737,7 @@
       calculateTractionLimit,
       calculateTerrainGripMultiplier,
     } from './src/physics/lc300-kinematic-model.js';
+    import { calculateLc300PetrolOutput } from './src/physics/lc300-petrol-powertrain.js';
 
     // =========================================================================
     // 1. GLOBAL CONFIGURATION, PALETTES & SHARED CONSTANTS
@@ -5474,13 +5475,17 @@
             const targetCrawl = 2.4;
             driveAccel = THREE.MathUtils.clamp((targetCrawl - fwdVel) * 4.5, -3.5, 5.5);
           } else if (throttleIn > 0) {
-            // Authentic LC300 twin-turbo V6 / hybrid torque curve + 4L low-range multiplier
+            // The Pakistan ZX petrol uses the published-anchor torque curve;
+            // other selectable prototype powertrains retain their legacy tuning.
             const is4L = st.transferCase === '4L';
             const topCap = is4L ? 21.0 : eng.topMs;
-            const torqueMul = is4L ? 2.15 : 1.0;
+            const lowRangeMul = is4L ? 2.15 : 1.0;
             const gearRatioMul = st.transMode === 'manual' ? THREE.MathUtils.lerp(1.38, 0.76, (st.autoGear - 1) / 9) : 1.0;
+            const petrolTorqueMul = st.engineIdx === 0
+              ? calculateLc300PetrolOutput(st.rpm).torqueNm / 650
+              : 1.0;
             const speedFade = Math.max(0.08, 1 - Math.abs(fwdVel) / topCap);
-            driveAccel = throttleIn * eng.accel * dm.accelMul * torqueMul * gearRatioMul * speedFade * (st.health < 35 ? 0.72 : 1.0);
+            driveAccel = throttleIn * eng.accel * petrolTorqueMul * dm.accelMul * lowRangeMul * gearRatioMul * speedFade * (st.health < 35 ? 0.72 : 1.0);
           } else if (st.transMode === 'manual' && fwdVel > 1.5) {
             // Authentic engine braking in lower manual gears
             driveAccel = -Math.min(4.2, (11 - st.autoGear) * 0.34);
