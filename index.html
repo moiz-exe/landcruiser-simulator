@@ -1726,7 +1726,7 @@
   <script type="module">
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
     import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js';
-    import { LC300_WHEEL_ANCHORS, LC300_WHEEL_AXLE_Z } from './src/vehicle/config/lc300-wheel-anchors.js';
+    import { LC300_WHEEL_ANCHORS, LC300_WHEEL_AXLE_Z, LC300_WHEEL_GEOMETRY_TARGETS } from './src/vehicle/config/lc300-wheel-anchors.js';
     import { LC300_BODY_DIMENSION_TARGETS_M } from './src/vehicle/config/lc300-body-dimension-targets.js';
     import { checkVehicleEnvelope, measureVehicleEnvelope } from './src/vehicle/geometry/dimension-validation.js';
 
@@ -5530,7 +5530,7 @@
       latVel *= latDamp;
 
       // Steering yaw kinematics
-      const wheelbase = 2.85;
+      const wheelbase = LC300_WHEEL_GEOMETRY_TARGETS.wheelbaseM;
       const turnRate = (fwdVel / wheelbase) * Math.tan(st.steerAngle) * (0.85 + (1 - effGrip) * 0.12);
       st.heading += turnRate * dt * (hbActive && Math.abs(fwdVel) > 6 ? 1.48 : 1.0);
 
@@ -5612,7 +5612,7 @@
       const rearGround = wheelTerrain.filter((sample) => !sample.wheel.front).reduce((sum, sample) => sum + sample.groundY, 0) / 2;
       const leftGround = wheelTerrain.filter((sample) => sample.wheel.baseX > 0).reduce((sum, sample) => sum + sample.groundY, 0) / 2;
       const rightGround = wheelTerrain.filter((sample) => sample.wheel.baseX < 0).reduce((sum, sample) => sum + sample.groundY, 0) / 2;
-      const terrainPitch = -Math.atan2(frontGround - rearGround, 2.85);
+      const terrainPitch = -Math.atan2(frontGround - rearGround, LC300_WHEEL_GEOMETRY_TARGETS.wheelbaseM);
       const terrainRoll = Math.atan2(leftGround - rightGround, 1.74);
       st.speedMs = Math.hypot(st.vx, st.vz);
       st.speedKmh = st.speedMs * 3.6;

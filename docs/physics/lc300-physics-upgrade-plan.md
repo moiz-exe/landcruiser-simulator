@@ -148,3 +148,10 @@ A startup diagnostic has now been added to `index.html`. It traverses the proced
 - mesh count and reference targets.
 
 The report is printed in the browser console and exposed as `window.lc300GeometryAudit` for inspection. The helper is a diagnostic, not a pass/fail OEM certification. The runtime report still needs to be collected in a browser, and the resulting envelope must be reviewed because procedural accessories can affect the outer dimensions.
+
+
+## 9 Shared wheelbase source in runtime physics (2026-12-20)
+
+The browser driving model now reads the wheelbase used by its bicycle-model yaw calculation and terrain-pitch estimate from `LC300_WHEEL_GEOMETRY_TARGETS.wheelbaseM` in `src/vehicle/config/lc300-wheel-anchors.js`. This removes two independent `2.85` literals from the runtime movement code and keeps those calculations aligned with the same published wheelbase target used by wheel-anchor validation.
+
+A regression test checks that the browser runtime references the shared target and does not reintroduce either hard-coded wheelbase literal. This is a source-of-truth consistency improvement only; it does not upgrade the kinematic model into four-wheel rigid-body physics or validate real LC300 handling.
