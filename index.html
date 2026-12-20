@@ -1726,6 +1726,7 @@
   <script type="module">
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
     import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js';
+    import { readSimulatorProfile, writeSimulatorProfile } from './src/persistence/simulator-profile.js';
     import { LC300_WHEEL_ANCHORS, LC300_WHEEL_AXLE_Z, LC300_WHEEL_GEOMETRY_TARGETS, LC300_TYRE_GEOMETRY } from './src/vehicle/config/lc300-wheel-anchors.js';
     import { LC300_BODY_DIMENSION_TARGETS_M } from './src/vehicle/config/lc300-body-dimension-targets.js';
     import { checkVehicleEnvelope, measureVehicleEnvelope } from './src/vehicle/geometry/dimension-validation.js';
@@ -5208,6 +5209,52 @@
       garageFocus: 'front'
     };
 
+    const PROFILE_LIMITS = {
+      paint: PAINT_COLORS.length,
+      wheelDesign: WHEEL_DESIGNS.length,
+      rim: RIM_COLORS.length,
+      interior: INTERIOR_COLORS.length,
+      tint: TINT_LEVELS.length,
+      suspension: SUSPENSION_HEIGHTS.length,
+      headlight: HEADLIGHT_STYLES.length,
+      engine: POWERTRAINS.length,
+      driveMode: DRIVE_MODES.length,
+      camera: CAMERA_MODES.length,
+    };
+    let savedProfile = null;
+    try {
+      savedProfile = readSimulatorProfile(window.localStorage, PROFILE_LIMITS);
+    } catch {
+      // Private browsing / storage policy can disable localStorage; defaults remain playable.
+    }
+    if (savedProfile) {
+      simState.custom = {
+        paintIdx: savedProfile.paintIdx,
+        wheelDesign: savedProfile.wheelDesign,
+        rimIdx: savedProfile.rimIdx,
+        interiorIdx: savedProfile.interiorIdx,
+        tintIdx: savedProfile.tintIdx,
+        suspIdx: savedProfile.suspIdx,
+        headlightIdx: savedProfile.headlightIdx,
+        plate: savedProfile.plate,
+      };
+      simState.engineIdx = savedProfile.engineIdx;
+      simState.driveModeIdx = savedProfile.driveModeIdx;
+      simState.transMode = savedProfile.transMode;
+      simState.transferCase = savedProfile.transferCase;
+      simState.diffLock = savedProfile.diffLock;
+      simState.cameraIdx = savedProfile.cameraIdx;
+      simState.fov = savedProfile.fov;
+    }
+
+    function saveSimulatorProfile() {
+      try {
+        writeSimulatorProfile(window.localStorage, simState, PROFILE_LIMITS);
+      } catch {
+        // Persistence is best-effort and must never interrupt gameplay.
+      }
+    }
+
     const keys = new Set();
     const touchInput = { steer: 0, gas: false, brake: false, handbrake: false };
     let freeCamYaw = 0.6;
@@ -5393,6 +5440,7 @@
 
       camera.fov = simState.fov;
       camera.updateProjectionMatrix();
+      saveSimulatorProfile();
     }
 
     function formatClock(hoursFloat) {
@@ -6327,6 +6375,7 @@
           b.addEventListener('click', () => {
             setIdx(idx);
             wrap.querySelectorAll('button').forEach((x, j) => x.classList.toggle('is-active', j === idx));
+            saveSimulatorProfile();
             applyCustomization();
           });
           wrap.appendChild(b);
@@ -6364,6 +6413,16 @@
       });
     }
     buildDynamicUI();
+    if (savedProfile) {
+      document.getElementById('garage-plate-input').value = simState.custom.plate;
+      document.getElementById('garage-engine-spec').textContent = POWERTRAINS[simState.engineIdx].spec;
+      document.getElementById('garage-dmode-desc').textContent = DRIVE_MODES[simState.driveModeIdx].desc;
+      document.getElementById('btn-drive-mode').textContent = DRIVE_MODES[simState.driveModeIdx].name;
+      document.getElementById('garage-fov-slider').value = String(simState.fov);
+      document.getElementById('settings-fov-slider').value = String(simState.fov);
+      document.getElementById('garage-fov-val').textContent = `${simState.fov}°`;
+      document.getElementById('settings-fov-val').textContent = `${simState.fov}°`;
+    }
     applyCustomization();
 
     // Main Menu & Modal Triggers
@@ -6501,6 +6560,7 @@
       document.getElementById('settings-fov-val').textContent = `${v}°`;
       camera.fov = simState.fov;
       camera.updateProjectionMatrix();
+      saveSimulatorProfile();
     };
     document.getElementById('garage-fov-slider').addEventListener('input', (e) => syncFov(e.target.value));
     document.getElementById('settings-fov-slider').addEventListener('input', (e) => syncFov(e.target.value));
@@ -6510,6 +6570,7 @@
     document.getElementById('btn-hud-cam').addEventListener('click', (e) => {
       e.currentTarget.blur();
       simState.cameraIdx = (simState.cameraIdx + 1) % CAMERA_MODES.length;
+      saveSimulatorProfile();
       showToast(`Camera: ${CAMERA_MODES[simState.cameraIdx].name}`);
     });
     document.getElementById('btn-hud-lights').addEventListener('click', (e) => {
@@ -6586,6 +6647,7 @@
       simState.transMode = mode;
       if (mode === 'manual' && simState.gearMode !== 'D') simState.gearMode = 'D';
       syncTransUI();
+      saveSimulatorProfile();
       showToast(mode === 'manual' ? 'Manual 10-Speed (Q/F or [ / ])' : 'Automatic 10-Speed');
     }
     function toggleTransMode() { setTransMode(simState.transMode === 'auto' ? 'manual' : 'auto'); }
@@ -6602,11 +6664,13 @@
     function toggleTransferCase() {
       simState.transferCase = simState.transferCase === '4H' ? '4L' : '4H';
       syncTransUI();
+      saveSimulatorProfile();
       showToast(simState.transferCase === '4L' ? '4L Low-Range Torque Active' : '4H High-Range Active');
     }
     function toggleDiffLock() {
       simState.diffLock = !simState.diffLock;
       syncTransUI();
+      saveSimulatorProfile();
       showToast(simState.diffLock ? 'Center Diff Lock Engaged' : 'Center Diff Lock Off');
     }
     document.getElementById('btn-drive-mode').addEventListener('click', (e) => { e.currentTarget.blur(); cycleDriveMode(); });
