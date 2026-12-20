@@ -50,6 +50,8 @@ export function checkVehicleEnvelope(measured, targets, toleranceM = 0.02) {
     const expectedM = targets?.[name], measuredM = measured?.[name];
     if (!Number.isFinite(expectedM) || expectedM <= 0 || !Number.isFinite(measuredM) || measuredM < 0) throw new TypeError('Invalid vehicle envelope dimension: ' + name + '.');
     const deltaM = measuredM - expectedM;
-    return { name, expectedM, measuredM, deltaM, withinTolerance: Math.abs(deltaM) <= toleranceM };
+    // Allow only a few ULPs for floating-point representation at the boundary.
+    const roundingAllowanceM = Number.EPSILON * Math.max(1, Math.abs(expectedM), Math.abs(measuredM)) * 4;
+    return { name, expectedM, measuredM, deltaM, withinTolerance: Math.abs(deltaM) <= toleranceM + roundingAllowanceM };
   });
 }
