@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFile } from "node:fs/promises";
+import { LC300_WHEEL_GEOMETRY_TARGETS } from "../../src/vehicle/config/lc300-wheel-anchors.js";
 import {
   checkWheelGeometry,
   measureWheelGeometry,
@@ -9,11 +11,7 @@ import {
 } from "../../src/vehicle/geometry/dimension-validation.ts";
 import { LC300_BODY_DIMENSION_TARGETS_M } from "../../src/vehicle/config/lc300-body-dimension-targets.js";
 
-const targets = {
-  wheelbaseM: 2.85,
-  frontTrackM: 1.667,
-  rearTrackM: 1.668,
-};
+const targets = LC300_WHEEL_GEOMETRY_TARGETS;
 
 test("265/55R20 nominal unloaded tyre diameter is 799.5 mm", () => {
   assert.equal(nominalTyreDiameterMm(265, 55, 20), 799.5);
@@ -72,4 +70,12 @@ test("rejects values genuinely beyond the envelope tolerance", () => {
 test("rejects invalid body bounds and envelope tolerances", () => {
   assert.throws(() => measureVehicleEnvelope({ min: { x: 1, y: 0, z: 0 }, max: { x: 0, y: 1, z: 1 } }), TypeError);
   assert.throws(() => checkVehicleEnvelope(LC300_BODY_DIMENSION_TARGETS_M, LC300_BODY_DIMENSION_TARGETS_M, -1), RangeError);
+});
+
+
+test("browser driving physics uses the shared published wheelbase target", async () => {
+  const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
+  assert.match(html, /LC300_WHEEL_GEOMETRY_TARGETS\.wheelbaseM/);
+  assert.doesNotMatch(html, /const wheelbase = 2\.85/);
+  assert.doesNotMatch(html, /Math\.atan2\(frontGround - rearGround, 2\.85\)/);
 });
