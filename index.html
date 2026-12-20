@@ -1759,7 +1759,8 @@
       { id: 'black', name: 'Black', hex: 0x1e2024, dashHex: 0x16181c, trimHex: 0x2b241d },
       { id: 'tan', name: 'Saddle Tan', hex: 0x7b4e2d, dashHex: 0x211914, trimHex: 0x3b2618 },
       { id: 'beige', name: 'Beige', hex: 0xb8a387, dashHex: 0x332d25, trimHex: 0x4c3c2a },
-      { id: 'rose', name: 'Dark Rose', hex: 0x5b282b, dashHex: 0x1e1617, trimHex: 0x321e20 }
+      // Toyota Indus LC300 brochure identifies Dark Red as ZX-grade-exclusive.
+      { id: 'dark-red', name: 'Dark Red (ZX Exclusive)', hex: 0x5b282b, dashHex: 0x1e1617, trimHex: 0x321e20 }
     ];
 
     const TINT_LEVELS = [
@@ -5149,7 +5150,7 @@
         paintIdx: 0,
         wheelDesign: 0,
         rimIdx: 0,
-        interiorIdx: 1,
+        interiorIdx: 3, // Pakistan-market ZX default: Dark Red interior
         tintIdx: 1,
         suspIdx: 1,
         headlightIdx: 0,
@@ -5357,7 +5358,7 @@
       carModel.rimMat.metalness = rim.metalness;
       carModel.rimMat.roughness = rim.roughness;
 
-      const intr = INTERIOR_COLORS[c.interiorIdx] || INTERIOR_COLORS[1];
+      const intr = INTERIOR_COLORS[c.interiorIdx] || INTERIOR_COLORS[3];
       carModel.interiorMat.color.setHex(intr.hex);
       carModel.seatLeatherMat.color.setHex(intr.hex);
       carModel.dashMat.color.setHex(intr.dashHex);
