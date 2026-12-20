@@ -92,9 +92,9 @@ test("browser driving physics uses the shared published wheelbase target", async
 
 test("kinematic steering limit tapers with speed and sport mode", () => {
   assert.equal(calculateSteeringLimit(0, false), 0.56);
-  assert.equal(calculateSteeringLimit(160, false), 0.22);
+  assert.ok(Math.abs(calculateSteeringLimit(160, false) - 0.22) < 1e-12);
   assert.ok(calculateSteeringLimit(80, true) < calculateSteeringLimit(80, false));
-  assert.equal(calculateSteeringLimit(400, false), 0.22);
+  assert.ok(Math.abs(calculateSteeringLimit(400, false) - 0.22) < 1e-12);
 });
 
 test("lateral damping is stable, bounded and stronger with grip", () => {
