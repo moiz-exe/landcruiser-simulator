@@ -5,6 +5,8 @@ import {
   measureWheelGeometry,
   nominalTyreDiameterMm,
 } from "../../src/vehicle/geometry/dimension-validation.ts";
+import { checkVehicleEnvelope, measureVehicleEnvelope } from "../../src/vehicle/geometry/dimension-validation.js";
+import { LC300_BODY_DIMENSION_TARGETS_M } from "../../src/vehicle/config/lc300-body-dimension-targets.js";
 
 const targets = {
   wheelbaseM: 2.85,
@@ -43,4 +45,21 @@ test("rejects invalid tyre dimensions and negative tolerances", () => {
   assert.throws(() => nominalTyreDiameterMm(0, 55, 20), RangeError);
   assert.throws(() => checkWheelGeometry(targets, targets, -0.001), RangeError);
 });
-\n\ntest('measures a world-space envelope with X=width, Y=height, Z=length', () => {\n  const measured = measureVehicleEnvelope({ min: { x: -0.99, y: 0, z: -2.515 }, max: { x: 0.99, y: 1.96, z: 2.515 } });\n  assert.deepEqual(measured, { length: 5.03, width: 1.98, height: 1.96 });\n  assert.ok(checkVehicleEnvelope(measured, LC300_BODY_DIMENSION_TARGETS_M).every((item) => item.withinTolerance));\n});\n\ntest('flags body-envelope deviations outside tolerance', () => {\n  const checks = checkVehicleEnvelope({ length: 5.1, width: 2.0, height: 1.96 }, LC300_BODY_DIMENSION_TARGETS_M, 0.02);\n  assert.equal(checks.find((item) => item.name === 'length')?.withinTolerance, false);\n  assert.equal(checks.find((item) => item.name === 'width')?.withinTolerance, true);\n});\n\ntest('rejects invalid body bounds and envelope tolerances', () => {\n  assert.throws(() => measureVehicleEnvelope({ min: { x: 1, y: 0, z: 0 }, max: { x: 0, y: 1, z: 1 } }), TypeError);\n  assert.throws(() => checkVehicleEnvelope(LC300_BODY_DIMENSION_TARGETS_M, LC300_BODY_DIMENSION_TARGETS_M, -1), RangeError);\n});\n
+
+
+test('measures a world-space envelope with X=width, Y=height, Z=length', () => {
+  const measured = measureVehicleEnvelope({ min: { x: -0.99, y: 0, z: -2.515 }, max: { x: 0.99, y: 1.96, z: 2.515 } });
+  assert.deepEqual(measured, { length: 5.03, width: 1.98, height: 1.96 });
+  assert.ok(checkVehicleEnvelope(measured, LC300_BODY_DIMENSION_TARGETS_M).every((item) => item.withinTolerance));
+});
+
+test('flags body-envelope deviations outside tolerance', () => {
+  const checks = checkVehicleEnvelope({ length: 5.1, width: 2.0, height: 1.96 }, LC300_BODY_DIMENSION_TARGETS_M, 0.02);
+  assert.equal(checks.find((item) => item.name === 'length')?.withinTolerance, false);
+  assert.equal(checks.find((item) => item.name === 'width')?.withinTolerance, true);
+});
+
+test('rejects invalid body bounds and envelope tolerances', () => {
+  assert.throws(() => measureVehicleEnvelope({ min: { x: 1, y: 0, z: 0 }, max: { x: 0, y: 1, z: 1 } }), TypeError);
+  assert.throws(() => checkVehicleEnvelope(LC300_BODY_DIMENSION_TARGETS_M, LC300_BODY_DIMENSION_TARGETS_M, -1), RangeError);
+});
