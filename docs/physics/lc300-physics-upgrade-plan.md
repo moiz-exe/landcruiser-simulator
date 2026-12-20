@@ -117,3 +117,22 @@ Each test should store build hash, physics timestep, tuning revision, initial co
 ## 6. Immediate next engineering task
 
 Before changing the movement engine, audit the procedural vehicle's wheel anchor coordinates and visual body dimensions against the published envelope. Then implement a standalone vehicle-dimension validation helper and report the current model's measured bounding box, wheelbase and track. Do not tune spring rates or engine gearing until those measurements are correct.
+
+
+## 7. First procedural geometry correction (2026-12-20)
+
+The existing procedural wheel anchors were inspected in `index.html`:
+- front/rear wheel-centre Z coordinates are +1.425 m / −1.425 m, giving a 2.850 m wheelbase;
+- original wheel-centre X offsets were ±0.870 m at both axles, giving a 1.740 m track and missing the published targets;
+- the procedural tyre profile reached a 0.424 m outer radius (0.848 m diameter).
+
+The current development branch now:
+- sets front wheel-centre offsets to ±0.8335 m (1.667 m track);
+- sets rear wheel-centre offsets to ±0.834 m (1.668 m track);
+- scales the complete visual wheel group so its 0.424 m source radius becomes 0.39975 m.
+
+The 265/55R20 nominal diameter calculation is:
+`508 mm + 2 × (265 mm × 0.55) = 799.5 mm`.
+This is a nominal geometric tyre diameter. Loaded rolling radius, tyre deflection, and actual tyre model still require calibration.
+
+**Not yet completed:** full exterior bounding-box validation, suspension hardpoint validation, physics integration, browser build, and runtime testing. The change above aligns the wheel anchor track and nominal tyre envelope only; it does not make the current kinematic movement model physically validated.
