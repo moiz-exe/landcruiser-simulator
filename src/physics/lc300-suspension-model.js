@@ -1,23 +1,21 @@
 /**
  * Four-corner suspension force foundation for the LC300 prototype.
  *
- * This is a deterministic force calculator, not yet connected to the live
- * chassis integrator. All spring/damper/stop values are provisional tuning
- * inputs and must be calibrated against measured vehicle data.
+ * Deterministic force calculator, not yet connected to the live chassis
+ * integrator. All spring/damper/stop values are provisional tuning inputs.
  *
- * Sign convention:
- * - compressionM >= 0 means the wheel is moving upward relative to the chassis;
- * - compressionVelocityMps > 0 means compression is increasing;
- * - returned spring/damper force is positive upward on the chassis.
+ * Sign convention: compression and increasing compression velocity are
+ * positive; returned forces oppose compression / motion.
  */
-
 function finite(name, value) {
   if (!Number.isFinite(value)) throw new RangeError(name + " must be finite.");
 }
-
 function nonNegative(name, value) {
   finite(name, value);
   if (value < 0) throw new RangeError(name + " must be non-negative.");
+}
+function zeroSafe(value) {
+  return value === 0 ? 0 : value;
 }
 
 export const LC300_SUSPENSION_TUNING_STATUS = Object.freeze({
@@ -50,37 +48,35 @@ export function calculateCornerSuspensionForce({
   }
 
   const limitedCompression = Math.min(maxCompressionM, Math.max(-maxDroopM, compressionM));
-  const springForceN = -springRateNPerM * limitedCompression;
-  const damperForceN = -dampingNsPerM * compressionVelocityMps;
+  const springForceN = zeroSafe(-springRateNPerM * limitedCompression);
+  const damperForceN = zeroSafe(-dampingNsPerM * compressionVelocityMps);
   const bumpTravelM = Math.max(0, limitedCompression - bumpStopStartM);
-  const bumpStopForceN = -bumpStopRateNPerM * bumpTravelM * bumpTravelM;
-  const atCompressionLimit = compressionM > maxCompressionM;
-  const atDroopLimit = compressionM < -maxDroopM;
+  const bumpStopForceN = zeroSafe(-bumpStopRateNPerM * bumpTravelM * bumpTravelM);
+  const totalForceN = zeroSafe(springForceN + damperForceN + bumpStopForceN);
 
   return Object.freeze({
-    totalForceN: springForceN + damperForceN + bumpStopForceN,
+    totalForceN,
     springForceN,
     damperForceN,
     bumpStopForceN,
     limitedCompressionM: limitedCompression,
     bumpTravelM,
-    atCompressionLimit,
-    atDroopLimit,
+    atCompressionLimit: compressionM > maxCompressionM,
+    atDroopLimit: compressionM < -maxDroopM,
   });
 }
 
 /**
  * Equal-and-opposite axle anti-roll forces. Positive left-minus-right
  * compression means the left side is more compressed; the bar resists it.
- * The caller supplies an equivalent wheel-rate stiffness in N/m.
  */
 export function calculateAntiRollForces(leftCompressionM, rightCompressionM, rateNPerM) {
   finite("leftCompressionM", leftCompressionM);
   finite("rightCompressionM", rightCompressionM);
   nonNegative("rateNPerM", rateNPerM);
-  const transferN = (leftCompressionM - rightCompressionM) * rateNPerM;
+  const transferN = zeroSafe((leftCompressionM - rightCompressionM) * rateNPerM);
   return Object.freeze({
-    leftForceN: -transferN,
+    leftForceN: zeroSafe(-transferN),
     rightForceN: transferN,
     netForceN: 0,
   });
