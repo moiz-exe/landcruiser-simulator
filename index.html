@@ -4008,8 +4008,10 @@
         side: THREE.DoubleSide
       });
       const coneL = new THREE.Mesh(coneGeo, coneMat);
+      coneL.name = 'headlight_beam_left_excluded_from_vehicle_bounds';
       coneL.position.set(0.74, 1.04, 2.54);
       const coneR = new THREE.Mesh(coneGeo, coneMat);
+      coneR.name = 'headlight_beam_right_excluded_from_vehicle_bounds';
       coneR.position.set(-0.74, 1.04, 2.54);
       bodyGroup.add(coneL, coneR);
 
@@ -4054,6 +4056,79 @@
 
     const carModel = buildLandCruiser300();
     scene.add(carModel.root);
+
+    // Development-only geometry audit. This measures the current procedural mesh
+    // envelope and wheel anchors; it does not certify OEM bodywork or suspension data.
+    function auditLC300ProceduralGeometry() {
+      carModel.root.updateMatrixWorld(true);
+      const bounds = new THREE.Box3();
+      const meshBounds = new THREE.Box3();
+      let includedMeshes = 0;
+
+      carModel.root.traverse((object) => {
+        if (!object.isMesh || !object.geometry) return;
+        if (object === carModel.contactShadow) return;
+        if (object.name.includes('excluded_from_vehicle_bounds')) return;
+        if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();
+        meshBounds.copy(object.geometry.boundingBox).applyMatrix4(object.matrixWorld);
+        bounds.union(meshBounds);
+        includedMeshes++;
+      });
+
+      const size = bounds.getSize(new THREE.Vector3());
+      const front = carModel.wheels.filter((wheel) => wheel.front);
+      const rear = carModel.wheels.filter((wheel) => !wheel.front);
+      const span = (wheels) => {
+        const xs = wheels.map((wheel) => wheel.baseX);
+        return Math.max(...xs) - Math.min(...xs);
+      };
+      const meanZ = (wheels) => wheels.reduce((sum, wheel) => sum + wheel.baseZ, 0) / wheels.length;
+      const wheelbase = meanZ(front) - meanZ(rear);
+      const tyreBounds = new THREE.Box3();
+      const tyreSize = new THREE.Vector3();
+      carModel.wheels[0].spinGroup.updateMatrixWorld(true);
+      tyreBounds.setFromObject(carModel.wheels[0].spinGroup);
+      tyreBounds.getSize(tyreSize);
+      const tyreDiameter = Math.max(tyreSize.y, tyreSize.z);
+
+      const report = {
+        measuredMeshEnvelope_m: {
+          length: Number(size.z.toFixed(4)),
+          width: Number(size.x.toFixed(4)),
+          height: Number(size.y.toFixed(4))
+        },
+        wheelbase_m: Number(wheelbase.toFixed(4)),
+        frontTrack_m: Number(span(front).toFixed(4)),
+        rearTrack_m: Number(span(rear).toFixed(4)),
+        visualTyreDiameter_m: Number(tyreDiameter.toFixed(4)),
+        includedMeshCount: includedMeshes,
+        referenceTargets_m: {
+          length: 5.03,
+          width: 1.98,
+          height: 1.96,
+          wheelbase: 2.85,
+          frontTrack: 1.667,
+          rearTrack: 1.668,
+          nominalTyreDiameter: 0.7995
+        },
+        note: 'Mesh envelope includes procedural accessories and is not an OEM homologation measurement. Tyre diameter is geometry-derived, not loaded rolling radius.'
+      };
+      console.groupCollapsed('[LC300] Procedural geometry audit');
+      console.table(report.measuredMeshEnvelope_m);
+      console.table({
+        wheelbase_m: report.wheelbase_m,
+        frontTrack_m: report.frontTrack_m,
+        rearTrack_m: report.rearTrack_m,
+        visualTyreDiameter_m: report.visualTyreDiameter_m,
+        includedMeshCount: report.includedMeshCount
+      });
+      console.info('Reference targets and caveats:', report.referenceTargets_m, report.note);
+      console.groupEnd();
+      return report;
+    }
+
+    const lc300GeometryAudit = auditLC300ProceduralGeometry();
+    window.lc300GeometryAudit = lc300GeometryAudit;
 
     // Update live interior 12.3" TFT cluster (Drive-Mode themed, 10-speed, TSS, Dual Tank) & 360° MTM Infotainment
     let lastDashUpdate = 0;
