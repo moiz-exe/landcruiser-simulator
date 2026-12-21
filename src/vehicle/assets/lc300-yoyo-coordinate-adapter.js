@@ -1,12 +1,5 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-
-export const LC300_YOYO_SOURCE_TO_GAME_YAW = -Math.PI / 2;
-
-// Donor (+X forward, +Y up, +Z vehicle-right) to game (+Z forward,
-// +Y up, -X vehicle-right). This rotates axes; it does not flip the cockpit.
-export function convertLc300YoyoSourcePointToGame(point) {
-  return { x: -point.z, y: point.y, z: point.x };
-}
+import { LC300_YOYO_SOURCE_TO_GAME_YAW } from "./lc300-yoyo-coordinate.js";
 
 /**
  * Loads the donor into a separate inspection group. Do not add this to the
