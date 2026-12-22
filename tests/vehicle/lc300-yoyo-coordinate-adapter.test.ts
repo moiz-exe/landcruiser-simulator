@@ -11,3 +11,10 @@ test("donor vehicle-right maps to simulator vehicle-right", () => {
 test("up axis remains unchanged", () => {
   assert.deepEqual(convertLc300YoyoSourcePointToGame({ x: 0, y: 1, z: 0 }), { x: 0, y: 1, z: 0 });
 });
+test("all converted axes normalize negative zero", () => {
+  const converted = convertLc300YoyoSourcePointToGame({ x: -0, y: -0, z: -0 });
+  assert.deepEqual(converted, { x: 0, y: 0, z: 0 });
+  assert.equal(Object.is(converted.x, -0), false);
+  assert.equal(Object.is(converted.y, -0), false);
+  assert.equal(Object.is(converted.z, -0), false);
+});
