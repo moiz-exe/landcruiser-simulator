@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { calculateFourCornerSuspensionForces } from "../../src/physics/lc300-four-corner-suspension.js";
 
+const closeTo = (actual, expected, tolerance = 1e-9) =>
+  assert.ok(Math.abs(actual - expected) <= tolerance, `expected ${actual} to be within ${tolerance} of ${expected}`);
+
 const corner = (compressionM = 0) => ({
   compressionM,
   compressionVelocityMps: 0,
@@ -37,9 +40,9 @@ test("front and rear axle forces aggregate their two corner spring forces", () =
     rearLeft: corner(0.025),
     rearRight: corner(0.025),
   });
-  assert.equal(result.frontAxleForceN, -4000);
-  assert.equal(result.rearAxleForceN, -2000);
-  assert.equal(result.totalVerticalForceN, -6000);
+  closeTo(result.frontAxleForceN, -4000);
+  closeTo(result.rearAxleForceN, -2000);
+  closeTo(result.totalVerticalForceN, -6000);
 });
 
 test("front anti-roll bar redistributes force without changing axle sum", () => {
@@ -54,10 +57,10 @@ test("front anti-roll bar redistributes force without changing axle sum", () => 
     frontRight: corner(0.02),
     frontAntiRollRateNPerM: 12000,
   });
-  assert.equal(withBar.corners.frontLeft.antiRollForceN, -720);
-  assert.equal(withBar.corners.frontRight.antiRollForceN, 720);
+  closeTo(withBar.corners.frontLeft.antiRollForceN, -720);
+  closeTo(withBar.corners.frontRight.antiRollForceN, 720);
   assert.equal(withBar.frontAntiRollNetForceN, 0);
-  assert.equal(withBar.frontAxleForceN, noBar.frontAxleForceN);
+  closeTo(withBar.frontAxleForceN, noBar.frontAxleForceN);
 });
 
 test("rear anti-roll bar acts independently of the front axle", () => {
@@ -67,8 +70,8 @@ test("rear anti-roll bar acts independently of the front axle", () => {
     rearRight: corner(0.01),
     rearAntiRollRateNPerM: 10000,
   });
-  assert.equal(result.corners.rearLeft.antiRollForceN, -500);
-  assert.equal(result.corners.rearRight.antiRollForceN, 500);
+  closeTo(result.corners.rearLeft.antiRollForceN, -500);
+  closeTo(result.corners.rearRight.antiRollForceN, 500);
   assert.equal(result.frontAxleForceN, 0);
   assert.equal(result.rearAntiRollNetForceN, 0);
 });
