@@ -3,5 +3,6 @@ export const LC300_YOYO_SOURCE_TO_GAME_YAW = -Math.PI / 2;
 // Donor (+X forward, +Y up, +Z vehicle-right) to game (+Z forward,
 // +Y up, -X vehicle-right). This rotates axes; it does not flip the cockpit.
 export function convertLc300YoyoSourcePointToGame(point) {
-  return { x: -point.z, y: point.y, z: point.x };
+  const rightAxis = point.z === 0 ? 0 : -point.z;
+  return { x: rightAxis, y: point.y, z: point.x };
 }
