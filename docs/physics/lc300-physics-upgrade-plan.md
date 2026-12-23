@@ -4,6 +4,19 @@
 **Status:** The kinematic prototype now has tested steering/traction helpers, a tested four-corner suspension force foundation (not runtime-integrated), a tested Pakistan ZX petrol torque-curve approximation integrated into acceleration, and a tested damped response connected to all four live wheel-contact offsets. The new live response is a visual/kinematic terrain-following layer, not a force-based suspension or rigid-body chassis. The chassis remains kinematic, not a validated rigid-body vehicle model.  
 **Vehicle specification source:** [Toyota Indus 2025 LC300 specification sheet](https://toyota-indus.com/wp-content/uploads/2025/11/LC-300-Spec-Sheet.pdf).
 
+## Roadmap progress audit (2026-12-23)
+
+| Plan stage | Status | Evidence / remaining gate |
+|---|---|---|
+| A — data separation | <span>Partial</span> | Published spec, shared geometry targets, provisional kinematic tuning and centralized RHD cockpit anchors exist. Automated source-consistency tests and TypeScript checks are now in CI. Field-level tuning provenance and collision/render dimension unification remain. |
+| B — physical chassis | Not started | No Rapier runtime integration or chassis rigid body. Blocked on approved vehicle geometry, collision dimensions and measured wheel centres. |
+| C — wheel and suspension | Partial | Four independent terrain-following wheel offsets run in the prototype; a separate four-corner force solver is tested but not connected to a rigid body. |
+| D — powertrain | Partial | Published torque/power anchors and provisional torque interpolation are tested; gear coupling exists. Full OEM gear ratios and calibration remain unverified. |
+| E — tyres, brakes and stability | Not complete | Current grip multipliers are provisional. No calibrated combined-slip tyre model, ABS or validated stability control. |
+| F — validation and regression | Partial | Node tests, TypeScript type-check, Chromium browser smoke test and production build run in CI. Repeatable measured handling/performance test scenes and OEM comparisons remain. |
+
+**Asset gate:** the current procedural seven-seat RHD cabin blockout and Dark Red default are present. They are not a substitute for an approved, dimensionally validated production vehicle model. The inspected YOYO asset is LHD and is not suitable as the complete vehicle.
+
 ## 1. Current repository baseline (audited)
 
 The current browser build is a standalone Three.js application in `index.html`. Three.js is loaded through an import map from jsDelivr. The current `package.json` does not declare Three.js, Rapier, or a React application entry point.
@@ -11,7 +24,7 @@ The current browser build is a standalone Three.js application in `index.html`. 
 The existing `stepPhysics(dt, nowSec)` routine is a custom 2D/kinematic vehicle approximation:
 - vehicle translation is integrated in the world X/Z plane;
 - forward and lateral velocity are reconstructed from heading;
-- yaw rate uses a bicycle-model expression with a hard-coded 2.85 m wheelbase;
+- yaw rate uses a bicycle-model expression and reads the shared 2.850 m wheelbase target from `src/vehicle/config/lc300-wheel-anchors.js`;
 - steering angle is speed-limited and damped;
 - grip is selected from surface presets and multiplied by rain / terrain-mode modifiers;
 - obstacle collision uses a circular footprint against static AABBs.
@@ -67,7 +80,7 @@ Keep the current game running while replacing the movement core in stages. Progr
 
 ### Stage A — data separation
 1. **Implemented:** keep published vehicle specification in `src/vehicle/config/lc300-zx-2025-pk.ts`.
-2. **Partially implemented:** keep estimated kinematic tuning separate in `src/physics/lc300-kinematic-model.js`; add field-level units, provenance and revision notes before treating it as a calibration dataset.
+2. **Partially implemented:** keep estimated kinematic tuning separate in `src/physics/lc300-kinematic-model.js`; RHD cabin anchors and provisional Dark Red art direction are centralized in `src/vehicle/config/lc300-cockpit-layout.js`. Add field-level units, provenance and revision notes before treating tuning as a calibration dataset.
 3. **Partially implemented:** shared wheelbase, track, tyre and body-dimension targets are checked against the published specification by `tests/vehicle/spec-source-consistency.test.ts`; extend this to collision dimensions and the final asset's measured anchors.
 4. **Not complete:** render dimensions, collision dimensions and physics dimensions still need one validated coordinate convention after a production vehicle asset is approved.
 
