@@ -1,38 +1,60 @@
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import test from "node:test";
 import { stepLc300SuspensionCorner } from "../../src/physics/lc300-live-suspension-response.js";
 
-describe("live LC300 suspension response", () => {
-  it("moves a wheel toward a raised terrain target", () => {
-    const next = stepLc300SuspensionCorner({ contactOffset: 0, contactVelocityMps: 0 }, 0.2, 1 / 60);
-    expect(next.contactOffset).toBeGreaterThan(0);
-    expect(next.contactOffset).toBeLessThan(0.2);
-    expect(next.contactVelocityMps).toBeGreaterThan(0);
-  });
+test("live suspension moves a wheel toward a raised terrain target", () => {
+  const next = stepLc300SuspensionCorner(
+    { contactOffset: 0, contactVelocityMps: 0 },
+    0.2,
+    1 / 60,
+  );
+  assert.ok(next.contactOffset > 0);
+  assert.ok(next.contactOffset < 0.2);
+  assert.ok(next.contactVelocityMps > 0);
+});
 
-  it("damps wheel motion after the terrain target returns to level", () => {
-    let state = { contactOffset: 0, contactVelocityMps: 0 };
-    for (let i = 0; i < 30; i++) {
-      const n = stepLc300SuspensionCorner(state, 0.18, 1 / 60);
-      state = { contactOffset: n.contactOffset, contactVelocityMps: n.contactVelocityMps };
-    }
-    const before = Math.abs(state.contactOffset);
-    for (let i = 0; i < 60; i++) {
-      const n = stepLc300SuspensionCorner(state, 0, 1 / 60);
-      state = { contactOffset: n.contactOffset, contactVelocityMps: n.contactVelocityMps };
-    }
-    expect(Math.abs(state.contactOffset)).toBeLessThan(before);
-  });
+test("live suspension damps wheel motion after the terrain target returns to level", () => {
+  let state = { contactOffset: 0, contactVelocityMps: 0 };
+  for (let i = 0; i < 30; i += 1) {
+    const next = stepLc300SuspensionCorner(state, 0.18, 1 / 60);
+    state = {
+      contactOffset: next.contactOffset,
+      contactVelocityMps: next.contactVelocityMps,
+    };
+  }
+  const before = Math.abs(state.contactOffset);
+  for (let i = 0; i < 60; i += 1) {
+    const next = stepLc300SuspensionCorner(state, 0, 1 / 60);
+    state = {
+      contactOffset: next.contactOffset,
+      contactVelocityMps: next.contactVelocityMps,
+    };
+  }
+  assert.ok(Math.abs(state.contactOffset) < before);
+});
 
-  it("clamps wheel travel and rejects invalid time steps", () => {
-    const limited = stepLc300SuspensionCorner({ contactOffset: 0, contactVelocityMps: 0 }, 2, 1 / 60);
-    expect(limited.targetOffsetM).toBe(0.32);
-    expect(() => stepLc300SuspensionCorner({}, 0, 0)).toThrow(RangeError);
-    expect(() => stepLc300SuspensionCorner({}, 0, 0.2)).toThrow(RangeError);
-  });
+test("live suspension clamps wheel travel and rejects invalid time steps", () => {
+  const limited = stepLc300SuspensionCorner(
+    { contactOffset: 0, contactVelocityMps: 0 },
+    2,
+    1 / 60,
+  );
+  assert.equal(limited.targetOffsetM, 0.32);
+  assert.throws(
+    () => stepLc300SuspensionCorner({}, 0, 0),
+    RangeError,
+  );
+  assert.throws(
+    () => stepLc300SuspensionCorner({}, 0, 0.2),
+    RangeError,
+  );
+});
 
-  it("does not mutate the supplied wheel state", () => {
-    const state = Object.freeze({ contactOffset: 0, contactVelocityMps: 0 });
-    expect(() => stepLc300SuspensionCorner(state, 0.1, 1 / 60)).not.toThrow();
-    expect(state).toEqual({ contactOffset: 0, contactVelocityMps: 0 });
+test("live suspension does not mutate the supplied wheel state", () => {
+  const state = Object.freeze({
+    contactOffset: 0,
+    contactVelocityMps: 0,
   });
+  assert.doesNotThrow(() => stepLc300SuspensionCorner(state, 0.1, 1 / 60));
+  assert.deepEqual(state, { contactOffset: 0, contactVelocityMps: 0 });
 });
