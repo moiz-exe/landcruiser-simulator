@@ -28,7 +28,7 @@ The long-term vision is to create an immersive Pakistan-focused driving simulato
 
 ## 🚙 Simulation status
 
-The current playable build uses a browser-based Three.js scene and a kinematic driving model. The 2025 Pakistan ZX petrol torque response uses a tested curve anchored to Toyota Indus published peak torque and power figures; values between/after published points remain clearly marked estimates. A tested damped response now drives all four live wheel-contact offsets over sampled terrain. This improves visual wheel articulation but is not a rigid-body suspension-force simulation. The four-corner spring/damper force foundation remains separate from the live chassis. Vehicle visuals are still procedural; the inspected licensed donor model is LHD and is not approved for runtime integration.
+The current playable build uses a browser-based Three.js scene and a kinematic driving model. The 2025 Pakistan ZX petrol torque response uses a tested curve anchored to Toyota Indus published peak torque and power figures; values between/after published points remain clearly marked estimates. A tested damped response now drives all four live wheel-contact offsets over sampled terrain. This improves visual wheel articulation but is not a rigid-body suspension-force simulation. The four-corner spring/damper force foundation remains separate from the live chassis. Vehicle visuals are still procedural. A right-hand-drive seven-seat cockpit blockout and Dark Red ZX interior default are present, but their details are not yet OEM-validated. The inspected licensed donor model is LHD and is not approved for runtime integration.
 
 ## 🖼️ Visual overview
 
