@@ -19,6 +19,15 @@ test('simulator boots, renders WebGL, and enters driving mode', async ({ page })
       rearTrack_m: number;
       visualTyreDiameter_m: number;
       includedMeshCount: number;
+      cockpitLayout: {
+        steeringWheelX_m: number;
+        driverSeatCenterX_m: number;
+        driverCameraX_m: number;
+        acceleratorPedalX_m: number;
+        brakePedalX_m: number;
+        steeringWheelOnRight: boolean;
+        defaultInteriorId: string;
+      };
       measuredMeshEnvelope_m: { length: number; width: number; height: number };
     };
   }).lc300GeometryAudit);
@@ -29,6 +38,13 @@ test('simulator boots, renders WebGL, and enters driving mode', async ({ page })
   expect(geometryAudit!.visualTyreDiameter_m).toBeGreaterThan(0.78);
   expect(geometryAudit!.visualTyreDiameter_m).toBeLessThan(0.82);
   expect(geometryAudit!.includedMeshCount).toBeGreaterThan(20);
+  expect(geometryAudit!.cockpitLayout.steeringWheelOnRight).toBe(true);
+  expect(geometryAudit!.cockpitLayout.steeringWheelX_m).toBeLessThan(0);
+  expect(geometryAudit!.cockpitLayout.driverSeatCenterX_m).toBeLessThan(0);
+  expect(geometryAudit!.cockpitLayout.driverCameraX_m).toBeLessThan(0);
+  expect(geometryAudit!.cockpitLayout.acceleratorPedalX_m).toBeLessThan(0);
+  expect(geometryAudit!.cockpitLayout.brakePedalX_m).toBeLessThan(0);
+  expect(geometryAudit!.cockpitLayout.defaultInteriorId).toBe('dark-red');
   for (const dimension of Object.values(geometryAudit!.measuredMeshEnvelope_m)) {
     expect(Number.isFinite(dimension)).toBe(true);
     expect(dimension).toBeGreaterThan(0);
