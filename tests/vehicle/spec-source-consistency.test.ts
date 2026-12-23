@@ -3,6 +3,7 @@ import test from "node:test";
 import { LC300_ZX_2025_PK } from "../../src/vehicle/config/lc300-zx-2025-pk.ts";
 import {
   LC300_TYRE_GEOMETRY,
+  LC300_WHEEL_ANCHORS,
   LC300_WHEEL_GEOMETRY_TARGETS,
 } from "../../src/vehicle/config/lc300-wheel-anchors.js";
 import { LC300_BODY_DIMENSION_TARGETS_M } from "../../src/vehicle/config/lc300-body-dimension-targets.js";
@@ -23,11 +24,12 @@ test("published body dimensions and wheel geometry share the Pakistan ZX specifi
 });
 
 test("configured procedural wheel anchors measure to the published axle geometry", () => {
+  const anchors = Object.fromEntries(LC300_WHEEL_ANCHORS.map((wheel) => [wheel.name, wheel]));
   const measured = measureWheelGeometry({
-    frontLeft: { x: 0.8335, z: 1.425 },
-    frontRight: { x: -0.8335, z: 1.425 },
-    rearLeft: { x: 0.834, z: -1.425 },
-    rearRight: { x: -0.834, z: -1.425 },
+    frontLeft: anchors.FL,
+    frontRight: anchors.FR,
+    rearLeft: anchors.RL,
+    rearRight: anchors.RR,
   });
 
   assert.deepEqual(measured, LC300_WHEEL_GEOMETRY_TARGETS);
