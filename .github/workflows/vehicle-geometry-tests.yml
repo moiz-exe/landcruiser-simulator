@@ -37,6 +37,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Type-check TypeScript sources
+        run: npm run lint
       - name: Install Chromium for browser smoke tests
         run: npx playwright install --with-deps chromium
       - name: Run vehicle geometry tests
