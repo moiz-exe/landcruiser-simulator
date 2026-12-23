@@ -13,6 +13,7 @@ const limits = {
 
 test("profile restores the Pakistan ZX Dark Red default when interior is absent", () => {
   const profile = sanitizeSimulatorProfile({ custom: { paintIdx: 2 } }, limits);
+  assert.ok(profile);
   assert.equal(profile.interiorIdx, 3);
   assert.equal(profile.paintIdx, 2);
   assert.equal(profile.plate, "ICT · 300");
@@ -24,6 +25,7 @@ test("profile clamps invalid indices and camera FOV safely", () => {
     engineIdx: -1, cameraIdx: 40, fov: 120,
     transMode: "unknown", transferCase: "4X", diffLock: "yes",
   }, limits);
+  assert.ok(profile);
   assert.equal(profile.interiorIdx, 3);
   assert.equal(profile.engineIdx, 0);
   assert.equal(profile.cameraIdx, 0);
@@ -35,10 +37,10 @@ test("profile clamps invalid indices and camera FOV safely", () => {
 });
 
 test("profile round-trips through storage", () => {
-  const values = new Map();
+  const values = new Map<string, string>();
   const storage = {
-    getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => values.set(key, value),
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => values.set(key, value),
   };
   const state = {
     custom: { paintIdx: 1, wheelDesign: 2, rimIdx: 3, interiorIdx: 3, tintIdx: 2, suspIdx: 1, headlightIdx: 2, plate: "RWP 300" },
@@ -47,6 +49,7 @@ test("profile round-trips through storage", () => {
   };
   assert.equal(writeSimulatorProfile(storage, state, limits), true);
   const restored = readSimulatorProfile(storage, limits);
+  assert.ok(restored);
   assert.equal(restored.paintIdx, 1);
   assert.equal(restored.interiorIdx, 3);
   assert.equal(restored.transMode, "manual");
