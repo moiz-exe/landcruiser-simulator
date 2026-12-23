@@ -28,7 +28,7 @@ The long-term vision is to create an immersive Pakistan-focused driving simulato
 
 ## 🚙 Simulation status
 
-The current playable build uses a browser-based Three.js scene and a kinematic driving model. The 2025 Pakistan ZX petrol torque response now uses a tested curve anchored to Toyota Indus published peak torque and power figures; values between/after published points remain clearly marked estimates. Suspension force calculations are tested as a separate foundation and are not yet connected to a rigid-body chassis. Vehicle visuals are still procedural until a suitable licensed LC300 asset is inspected and integrated.
+The current playable build uses a browser-based Three.js scene and a kinematic driving model. The 2025 Pakistan ZX petrol torque response uses a tested curve anchored to Toyota Indus published peak torque and power figures; values between/after published points remain clearly marked estimates. A tested damped response now drives all four live wheel-contact offsets over sampled terrain. This improves visual wheel articulation but is not a rigid-body suspension-force simulation. The four-corner spring/damper force foundation remains separate from the live chassis. Vehicle visuals are still procedural; the inspected licensed donor model is LHD and is not approved for runtime integration.
 
 ## 🖼️ Visual overview
 
@@ -152,7 +152,8 @@ Controls may vary by build. Check the in-game control hints for the current bind
 - [x] Initial traffic and collision systems
 - [ ] Capture and publish real gameplay screenshots
 - [ ] Improve steering, braking and acceleration response
-- [ ] Calibrate suspension and tire behavior
+- [x] Add tested damped response to all four live wheel-contact offsets
+- [ ] Integrate suspension forces into a rigid-body chassis and calibrate tire behavior
 - [ ] Improve collision and vehicle recovery systems
 - [ ] Add detailed, properly licensed 3D vehicle assets
 - [ ] Expand Pakistan-inspired roads and locations
