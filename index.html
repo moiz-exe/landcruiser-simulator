@@ -1726,6 +1726,7 @@
   <script type="module">
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
     import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js';
+    import { stepLc300SuspensionCorner } from './src/physics/lc300-live-suspension-response.js';
     import { readSimulatorProfile, writeSimulatorProfile } from './src/persistence/simulator-profile.js';
     import { LC300_WHEEL_ANCHORS, LC300_WHEEL_AXLE_Z, LC300_WHEEL_GEOMETRY_TARGETS, LC300_TYRE_GEOMETRY } from './src/vehicle/config/lc300-wheel-anchors.js';
     import { LC300_BODY_DIMENSION_TARGETS_M } from './src/vehicle/config/lc300-body-dimension-targets.js';
@@ -5666,7 +5667,12 @@
         const wz = st.z - Math.sin(st.heading) * wheel.baseX + Math.cos(st.heading) * wheel.baseZ;
         const groundY = getTerrainHeight(wx, wz);
         const targetOffset = THREE.MathUtils.clamp(groundY - st.y, -0.32, 0.32);
-        wheel.contactOffset = THREE.MathUtils.damp(wheel.contactOffset || 0, targetOffset, 18, dt);
+        const suspensionStep = stepLc300SuspensionCorner({
+          contactOffset: wheel.contactOffset || 0,
+          contactVelocityMps: wheel.contactVelocityMps || 0,
+        }, targetOffset, dt);
+        wheel.contactOffset = suspensionStep.contactOffset;
+        wheel.contactVelocityMps = suspensionStep.contactVelocityMps;
         return { wheel, groundY };
       });
       const frontGround = wheelTerrain.filter((sample) => sample.wheel.front).reduce((sum, sample) => sum + sample.groundY, 0) / 2;
