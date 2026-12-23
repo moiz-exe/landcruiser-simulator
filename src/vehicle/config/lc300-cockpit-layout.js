@@ -11,7 +11,8 @@ export const LC300_COCKPIT_LAYOUT = Object.freeze({
   passengerSeatCenterX: 0.44,
   steeringWheelPosition: Object.freeze({ x: -0.43, y: 1.075, z: 0.24 }),
   driverCameraPosition: Object.freeze({ x: -0.43, y: 1.44, z: -0.48 }),
-  pedalCenterX: -0.41,
+  acceleratorPedalX: -0.54,
+  brakePedalX: -0.41,
 });
 
 export const LC300_ZX_DARK_RED_INTERIOR = Object.freeze({
