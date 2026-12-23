@@ -7,6 +7,7 @@ import {
   LC300_WHEEL_GEOMETRY_TARGETS,
 } from "../../src/vehicle/config/lc300-wheel-anchors.js";
 import { LC300_BODY_DIMENSION_TARGETS_M } from "../../src/vehicle/config/lc300-body-dimension-targets.js";
+import { LC300_COCKPIT_LAYOUT, LC300_ZX_DARK_RED_INTERIOR } from "../../src/vehicle/config/lc300-cockpit-layout.js";
 import {
   measureWheelGeometry,
   nominalTyreDiameterMm,
@@ -41,4 +42,14 @@ test("configured tyre dimensions agree with the published 265/55R20 specificatio
   assert.equal(nominalTyreDiameterMm(265, 55, 20), 799.5);
   assert.equal(LC300_TYRE_GEOMETRY.nominalDiameterM, 0.7995);
   assert.equal(LC300_TYRE_GEOMETRY.nominalRadiusM * 2, LC300_TYRE_GEOMETRY.nominalDiameterM);
+});
+
+test("Pakistan ZX cabin configuration keeps the driver controls on the right-hand side", () => {
+  assert.ok(LC300_COCKPIT_LAYOUT.steeringWheelPosition.x < 0);
+  assert.ok(LC300_COCKPIT_LAYOUT.driverCameraPosition.x < 0);
+  assert.ok(LC300_COCKPIT_LAYOUT.driverSeatCenterX < 0);
+  assert.ok(LC300_COCKPIT_LAYOUT.acceleratorPedalX < 0);
+  assert.ok(LC300_COCKPIT_LAYOUT.brakePedalX < 0);
+  assert.equal(LC300_ZX_DARK_RED_INTERIOR.id, "dark-red");
+  assert.equal(LC300_ZX_DARK_RED_INTERIOR.seatHex, 0x5b282b);
 });
