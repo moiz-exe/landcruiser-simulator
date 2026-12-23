@@ -55,7 +55,7 @@ A free download is not automatically an open licence. Record the exact licence a
 
 ## 4. Blender scene and model preparation
 
-Use metres and apply object transforms before export. Set a documented local coordinate convention and convert consistently at the Three.js/Rapier boundary. The project convention should be +X right, +Y up, +Z forward.
+Use metres and apply object transforms before export. Set a documented local coordinate convention and convert consistently at the Three.js/Rapier boundary. The project convention is +Z forward and +Y up; with this heading, vehicle-left is +X and vehicle-right is −X. Keep this convention consistent in Blender exports, cockpit anchors, wheel anchors and Three.js transforms.
 
 Suggested hierarchy (names are stable integration contracts):
 
