@@ -63,13 +63,13 @@ A guessed value may be used for an early prototype only when it is explicitly la
 
 ## 5. Recommended implementation architecture
 
-Keep the current game running while replacing the movement core in stages.
+Keep the current game running while replacing the movement core in stages. Progress is deliberately gated: do not introduce a new physics engine or replace the vehicle mesh until the asset, coordinate and regression gates below can be verified.
 
 ### Stage A — data separation
-1. Keep the published vehicle specification in `src/vehicle/config/lc300-zx-2025-pk.ts`.
-2. Add a separate simulation-tuning object for estimated values; never mix estimates into the official spec object.
-3. Give every tuning field a unit, source/status, and revision note.
-4. Keep render dimensions, collision dimensions, and physics dimensions linked to one validated vehicle coordinate convention.
+1. **Implemented:** keep published vehicle specification in `src/vehicle/config/lc300-zx-2025-pk.ts`.
+2. **Partially implemented:** keep estimated kinematic tuning separate in `src/physics/lc300-kinematic-model.js`; add field-level units, provenance and revision notes before treating it as a calibration dataset.
+3. **Partially implemented:** shared wheelbase, track, tyre and body-dimension targets are checked against the published specification by `tests/vehicle/spec-source-consistency.test.ts`; extend this to collision dimensions and the final asset's measured anchors.
+4. **Not complete:** render dimensions, collision dimensions and physics dimensions still need one validated coordinate convention after a production vehicle asset is approved.
 
 ### Stage B — physical chassis
 1. Add Rapier 3D as a pinned dependency after confirming compatibility with the current Vite/browser setup.
@@ -124,7 +124,7 @@ Each test should store build hash, physics timestep, tuning revision, initial co
 
 ## 6. Immediate next engineering task
 
-Before changing the movement engine, audit the procedural vehicle's wheel anchor coordinates and visual body dimensions against the published envelope. Then implement a standalone vehicle-dimension validation helper and report the current model's measured bounding box, wheelbase and track. Do not tune spring rates or engine gearing until those measurements are correct.
+The wheel-anchor helper, runtime mesh-envelope audit and browser smoke test now exist. The next gate is to capture and review the actual runtime envelope, then approve a dimensionally suitable, redistributable exterior asset and a separate right-hand-drive cabin. Do not add Rapier rigid-body dynamics, tune suspension rates, or connect donor wheel hardpoints until the selected model's body shell, wheel centres, coordinate orientation and licence pass review. The current YOYO donor remains rejected as a complete vehicle because its cockpit is left-hand drive and its measured wheelbase, track and tyre size differ from the target.
 
 
 ## 7. First procedural geometry correction (2026-12-20)
