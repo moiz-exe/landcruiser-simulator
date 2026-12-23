@@ -1,7 +1,7 @@
 # LC300 Physics Upgrade — Baseline Audit and Implementation Plan
 
 **Target:** 2025 Pakistan-market Land Cruiser 300 ZX petrol (grade-to-VIN mapping still pending confirmation).  
-**Status:** The kinematic prototype now has tested steering/traction helpers, a tested four-corner suspension force foundation (not runtime-integrated), and a tested Pakistan ZX petrol torque-curve approximation integrated into the acceleration response. The chassis remains kinematic, not a validated rigid-body vehicle model.  
+**Status:** The kinematic prototype now has tested steering/traction helpers, a tested four-corner suspension force foundation (not runtime-integrated), a tested Pakistan ZX petrol torque-curve approximation integrated into acceleration, and a tested damped response connected to all four live wheel-contact offsets. The new live response is a visual/kinematic terrain-following layer, not a force-based suspension or rigid-body chassis. The chassis remains kinematic, not a validated rigid-body vehicle model.  
 **Vehicle specification source:** [Toyota Indus 2025 LC300 specification sheet](https://toyota-indus.com/wp-content/uploads/2025/11/LC-300-Spec-Sheet.pdf).
 
 ## 1. Current repository baseline (audited)
@@ -58,7 +58,8 @@ A guessed value may be used for an early prototype only when it is explicitly la
 - Published-anchor petrol torque curve: 650 Nm at 2,000–3,600 rpm and 305 kW at 5,200 rpm. Interpolation outside the published anchors is explicitly estimated; see [petrol powertrain model](./lc300-petrol-powertrain.md).
 - AJA0F gear, final-drive and 4L low-range ratios now drive the prototype's engine-speed coupling. Torque-converter behaviour remains estimated.
 - Four-corner spring/damper/bump-stop and anti-roll force calculations are implemented and tested, but are not connected to the live chassis integrator; see [suspension foundation](./four-corner-suspension-foundation.md).
-- Current live movement remains a custom kinematic approximation. No full rigid-body chassis, wheel-contact suspension simulation, calibrated tyre model, or OEM suspension hardpoint data is present.
+- A separate damped second-order response is now connected to each of the four live wheel-contact offsets. It follows sampled terrain and bounds visual travel, but does not apply suspension forces to a rigid body; see `src/physics/lc300-live-suspension-response.js`.
+- Current live movement remains a custom kinematic approximation. Four wheel-contact offsets now respond independently to terrain, but there is no full rigid-body chassis, force-based live suspension, calibrated tyre model, or OEM suspension hardpoint data.
 
 ## 5. Recommended implementation architecture
 
