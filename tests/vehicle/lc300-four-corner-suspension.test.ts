@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { calculateFourCornerSuspensionForces } from "../../src/physics/lc300-four-corner-suspension.js";
 
-const closeTo = (actual, expected, tolerance = 1e-9) =>
+const closeTo = (actual: number, expected: number, tolerance = 1e-9) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `expected ${actual} to be within ${tolerance} of ${expected}`);
 
 const corner = (compressionM = 0) => ({
