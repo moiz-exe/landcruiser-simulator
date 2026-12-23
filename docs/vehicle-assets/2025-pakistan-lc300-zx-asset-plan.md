@@ -7,6 +7,12 @@
 
 > The 2025 specification sheet is the source for current published dimensions and equipment. The brochure is an earlier visual reference for the Pakistan-market colour presentation; it is not proof that every photographed detail remained unchanged in 2025. The 2025 sheet's vehicle code-to-retail-grade mapping still needs VIN/dealer confirmation. Do not label unverified details as factory-exact.
 
+## Current implementation snapshot (2026-12-23)
+
+The playable procedural vehicle already contains a **right-hand-drive cockpit blockout**: the steering wheel and driver camera are placed on the vehicle's right-hand side, with the driver-side pedals on that side as well. The cabin also has a seven-seat procedural layout. The interior palette includes a **Dark Red (ZX Exclusive)** option and the saved/default Pakistan ZX profile selects it.
+
+This is a useful in-game blockout, not a completed OEM-accurate cabin. Seat shapes, dashboard geometry, control placement, trim boundaries, stitching, materials and camera ergonomics still need visual comparison against licensed Pakistan-market references. The current Dark Red hex value is a provisional art-direction colour, not a Toyota upholstery code. The inspected YOYO model remains excluded because its donor cockpit is left-hand drive.
+
 ## 1. Visual target lock
 
 - Generation: Toyota Land Cruiser 300 (J300).
