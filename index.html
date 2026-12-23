@@ -1729,6 +1729,7 @@
     import { stepLc300SuspensionCorner } from './src/physics/lc300-live-suspension-response.js';
     import { readSimulatorProfile, writeSimulatorProfile } from './src/persistence/simulator-profile.js';
     import { LC300_WHEEL_ANCHORS, LC300_WHEEL_AXLE_Z, LC300_WHEEL_GEOMETRY_TARGETS, LC300_TYRE_GEOMETRY } from './src/vehicle/config/lc300-wheel-anchors.js';
+    import { LC300_COCKPIT_LAYOUT, LC300_ZX_DARK_RED_INTERIOR } from './src/vehicle/config/lc300-cockpit-layout.js';
     import { LC300_BODY_DIMENSION_TARGETS_M } from './src/vehicle/config/lc300-body-dimension-targets.js';
     import { checkVehicleEnvelope, measureVehicleEnvelope } from './src/vehicle/geometry/dimension-validation.js';
     import {
@@ -1775,7 +1776,7 @@
       { id: 'tan', name: 'Saddle Tan', hex: 0x7b4e2d, dashHex: 0x211914, trimHex: 0x3b2618 },
       { id: 'beige', name: 'Beige', hex: 0xb8a387, dashHex: 0x332d25, trimHex: 0x4c3c2a },
       // Toyota Indus LC300 brochure identifies Dark Red as ZX-grade-exclusive.
-      { id: 'dark-red', name: 'Dark Red (ZX Exclusive)', hex: 0x5b282b, dashHex: 0x1e1617, trimHex: 0x321e20 }
+      { id: LC300_ZX_DARK_RED_INTERIOR.id, name: LC300_ZX_DARK_RED_INTERIOR.displayName, hex: LC300_ZX_DARK_RED_INTERIOR.seatHex, dashHex: LC300_ZX_DARK_RED_INTERIOR.dashboardHex, trimHex: LC300_ZX_DARK_RED_INTERIOR.trimHex }
     ];
 
     const TINT_LEVELS = [
@@ -3709,7 +3710,7 @@
 
       // DETAILED RHD LEATHER STEERING WHEEL (Right Side x = -0.43, Exact Toyota Logo!)
       const steeringPivot = new THREE.Group();
-      steeringPivot.position.set(-0.43, 1.075, 0.24);
+      steeringPivot.position.set(LC300_COCKPIT_LAYOUT.steeringWheelPosition.x, LC300_COCKPIT_LAYOUT.steeringWheelPosition.y, LC300_COCKPIT_LAYOUT.steeringWheelPosition.z);
       steeringPivot.rotation.x = -0.32;
       cabinGroup.add(steeringPivot);
 
@@ -3758,9 +3759,9 @@
 
       // Animated Pedals (RHD Right footwell at x = -0.43!)
       const pedalGas = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.14, 0.02), brushedAluMat);
-      pedalGas.position.set(-0.54, 0.72, 0.62);
+      pedalGas.position.set(LC300_COCKPIT_LAYOUT.acceleratorPedalX, 0.72, 0.62);
       const pedalBrake = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.096, 0.02), brushedAluMat);
-      pedalBrake.position.set(-0.41, 0.75, 0.62);
+      pedalBrake.position.set(LC300_COCKPIT_LAYOUT.brakePedalX, 0.75, 0.62);
       cabinGroup.add(pedalGas, pedalBrake);
 
       // TRUE 7-SEAT QUILTED LEATHER INTERIOR (2 Front + 3 Second-Row + 2 Third-Row!)
@@ -3787,8 +3788,8 @@
         cabinGroup.add(sg);
       }
       // Row 1: Front Driver & Passenger (heated/ventilated quilted leather)
-      addQuiltedSeat(0.44, -0.14, 1, 0.62);
-      addQuiltedSeat(-0.44, -0.14, 1, 0.62);
+      addQuiltedSeat(LC300_COCKPIT_LAYOUT.passengerSeatCenterX, -0.14, 1, 0.62);
+      addQuiltedSeat(LC300_COCKPIT_LAYOUT.driverSeatCenterX, -0.14, 1, 0.62);
       // Row 2: Sculpted 60/40 3-Seat Bench + Armrest
       const rearCushion = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.14, 0.48), seatLeatherMat);
       rearCushion.position.set(0, 0.74, -1.04);
@@ -4114,6 +4115,15 @@
         rearTrack_m: Number(span(rear).toFixed(4)),
         visualTyreDiameter_m: Number(tyreDiameter.toFixed(4)),
         includedMeshCount: includedMeshes,
+        cockpitLayout: {
+          steeringWheelX_m: Number(carModel.steeringPivot.position.x.toFixed(3)),
+          driverSeatCenterX_m: LC300_COCKPIT_LAYOUT.driverSeatCenterX,
+          driverCameraX_m: LC300_COCKPIT_LAYOUT.driverCameraPosition.x,
+          acceleratorPedalX_m: LC300_COCKPIT_LAYOUT.acceleratorPedalX,
+          brakePedalX_m: LC300_COCKPIT_LAYOUT.brakePedalX,
+          steeringWheelOnRight: carModel.steeringPivot.position.x < 0,
+          defaultInteriorId: LC300_ZX_DARK_RED_INTERIOR.id
+        },
         referenceTargets_m: {
           ...LC300_BODY_DIMENSION_TARGETS_M,
           wheelbase: 2.85,
@@ -6059,7 +6069,7 @@
 
       if (mode === 'driver') {
         // First-Person RHD Driver Cockpit (Right seat at x = -0.43, full wheel emblem + 12.3" cluster + windshield)
-        _v1.set(-0.43, 1.44 + suspY + st.suspBounce * 0.4, -0.48);
+        _v1.set(LC300_COCKPIT_LAYOUT.driverCameraPosition.x, LC300_COCKPIT_LAYOUT.driverCameraPosition.y + suspY + st.suspBounce * 0.4, LC300_COCKPIT_LAYOUT.driverCameraPosition.z);
         _v1.applyAxisAngle(_v4.set(0, 1, 0), st.heading).add(carModel.root.position);
         _v2.set(-0.34, 0.98 + suspY, 5.5);
         _v2.applyAxisAngle(_v4.set(0, 1, 0), st.heading).add(carModel.root.position);
