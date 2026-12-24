@@ -5720,6 +5720,15 @@
         }
       }
 
+      // Collision impulses changed world velocity and may have changed yaw;
+      // refresh body-axis speeds before wheel spin, slip and powertrain coupling.
+      const postForwardX = Math.sin(st.heading);
+      const postForwardZ = Math.cos(st.heading);
+      const postRightX = Math.cos(st.heading);
+      const postRightZ = -Math.sin(st.heading);
+      fwdVel = st.vx * postForwardX + st.vz * postForwardZ;
+      latVel = st.vx * postRightX + st.vz * postRightZ;
+
       // Terrain elevation plus independent ground samples at all four tire contact points.
       const targetY = getTerrainHeight(st.x, st.z);
       st.y = THREE.MathUtils.damp(st.y, targetY, 16, dt);
