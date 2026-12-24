@@ -86,10 +86,23 @@ export function resolveLc300StaticAabbContact({
 
   const normalRight = dot(normalX, normalZ, rightX, rightZ);
   const normalForward = dot(normalX, normalZ, forwardX, forwardZ);
-  // Face impacts act near the centre of the contacted side; corner impacts
-  // naturally move the contact arm toward a footprint corner.
-  const armRight = -Math.sign(normalRight || 1) * body.halfWidthM;
-  const armForward = -Math.sign(normalForward || 1) * body.halfLengthM * Math.abs(normalRight);
+  const contactPointX = Math.max(minX, Math.min(x, maxX));
+  const contactPointZ = Math.max(minZ, Math.min(z, maxZ));
+  const contactOffsetX = contactPointX - x;
+  const contactOffsetZ = contactPointZ - z;
+  // The normal selects the contacted face; the closest AABB point determines
+  // the tangential offset, so a corner strike generates the correct yaw moment.
+  let armRight;
+  let armForward;
+  if (Math.abs(normalRight) >= Math.abs(normalForward)) {
+    armRight = -Math.sign(normalRight || 1) * body.halfWidthM;
+    armForward = Math.max(-body.halfLengthM, Math.min(body.halfLengthM,
+      dot(contactOffsetX, contactOffsetZ, forwardX, forwardZ)));
+  } else {
+    armForward = -Math.sign(normalForward || 1) * body.halfLengthM;
+    armRight = Math.max(-body.halfWidthM, Math.min(body.halfWidthM,
+      dot(contactOffsetX, contactOffsetZ, rightX, rightZ)));
+  }
   const rx = rightX * armRight + forwardX * armForward;
   const rz = rightZ * armRight + forwardZ * armForward;
 
