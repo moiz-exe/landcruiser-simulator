@@ -1,16 +1,16 @@
 # LC300 Physics Upgrade — Baseline Audit and Implementation Plan
 
 **Target:** 2025 Pakistan-market Land Cruiser 300 ZX petrol (grade-to-VIN mapping still pending confirmation).  
-**Status:** The kinematic prototype now has tested steering/traction helpers, a tested four-corner suspension force foundation (not runtime-integrated), a tested Pakistan ZX petrol torque-curve approximation integrated into acceleration, and a tested damped response connected to all four live wheel-contact offsets. The new live response is a visual/kinematic terrain-following layer, not a force-based suspension or rigid-body chassis. The chassis remains kinematic, not a validated rigid-body vehicle model.  
+**Status:** The prototype now has a live four-corner spring/damper/bump-stop/anti-roll model feeding a force-based sprung-body response for vertical travel, pitch and roll. Horizontal translation, yaw and collision response remain kinematic; this is not yet a full rigid-body vehicle simulation. Suspension parameters are provisional estimates, not Toyota factory calibration.  
 **Vehicle specification source:** [Toyota Indus 2025 LC300 specification sheet](https://toyota-indus.com/wp-content/uploads/2025/11/LC-300-Spec-Sheet.pdf).
 
-## Roadmap progress audit (2026-12-23)
+## Roadmap progress audit (2026-12-24)
 
 | Plan stage | Status | Evidence / remaining gate |
 |---|---|---|
 | A — data separation | <span>Partial</span> | Published spec, shared geometry targets, provisional kinematic tuning and centralized RHD cockpit anchors exist. Automated source-consistency tests and TypeScript checks are now in CI. Field-level tuning provenance and collision/render dimension unification remain. |
-| B — physical chassis | Not started | No Rapier runtime integration or chassis rigid body. Blocked on approved vehicle geometry, collision dimensions and measured wheel centres. |
-| C — wheel and suspension | Partial | Four independent terrain-following wheel offsets run in the prototype; a separate four-corner force solver is tested but not connected to a rigid body. |
+| B — physical chassis | Not started | No Rapier runtime integration or full chassis rigid body. Horizontal movement, yaw and obstacle response remain kinematic; approved vehicle geometry and measured wheel centres are still needed. |
+| C — wheel and suspension | Partial | Four live wheel contacts now feed spring, damper, bump-stop and anti-roll forces; the resulting forces drive sprung-body vertical travel, pitch and roll. Wheel contact offsets remain kinematic terrain samples rather than rigid-body wheel constraints. |
 | D — powertrain | Partial | Published torque/power anchors and provisional torque interpolation are tested; gear coupling exists. Full OEM gear ratios and calibration remain unverified. |
 | E — tyres, brakes and stability | Not complete | Current grip multipliers are provisional. No calibrated combined-slip tyre model, ABS or validated stability control. |
 | F — validation and regression | Partial | Node tests, TypeScript type-check, Chromium browser smoke test and production build run in CI. Repeatable measured handling/performance test scenes and OEM comparisons remain. |
@@ -70,9 +70,9 @@ A guessed value may be used for an early prototype only when it is explicitly la
 
 - Published-anchor petrol torque curve: 650 Nm at 2,000–3,600 rpm and 305 kW at 5,200 rpm. Interpolation outside the published anchors is explicitly estimated; see [petrol powertrain model](./lc300-petrol-powertrain.md).
 - AJA0F gear, final-drive and 4L low-range ratios now drive the prototype's engine-speed coupling. Torque-converter behaviour remains estimated.
-- Four-corner spring/damper/bump-stop and anti-roll force calculations are implemented and tested, but are not connected to the live chassis integrator; see [suspension foundation](./four-corner-suspension-foundation.md).
-- A separate damped second-order response is now connected to each of the four live wheel-contact offsets. It follows sampled terrain and bounds visual travel, but does not apply suspension forces to a rigid body; see `src/physics/lc300-live-suspension-response.js`.
-- Current live movement remains a custom kinematic approximation. Four wheel-contact offsets now respond independently to terrain, but there is no full rigid-body chassis, force-based live suspension, calibrated tyre model, or OEM suspension hardpoint data.
+- Four-corner spring/damper/bump-stop and anti-roll forces are now connected to a live sprung-body integrator for vertical travel, pitch and roll. The integration is covered by deterministic equilibrium, asymmetric-contact, travel-limit and input-validation tests in `tests/vehicle/lc300-live-chassis-suspension.test.ts`; see [suspension foundation](./four-corner-suspension-foundation.md).
+- A damped second-order response remains responsible for individual visual wheel travel, while the new `src/physics/lc300-live-chassis-suspension.js` applies the four-corner forces to a sprung-body vertical/pitch/roll response. The body integrator is force-based but is still layered over kinematic horizontal movement, not a full rigid-body chassis.
+- Current live movement remains a hybrid prototype: force-based sprung-body suspension response with kinematic horizontal movement and collision resolution. There is no full rigid-body chassis, calibrated tyre model, or OEM suspension hardpoint data.
 
 ## 5. Recommended implementation architecture
 
