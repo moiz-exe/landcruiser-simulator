@@ -5329,6 +5329,7 @@
       simState.x = m.spawn.x;
       simState.z = m.spawn.z;
       simState.heading = m.spawn.yaw;
+      simState.collisionYawRateRadPerSec = 0;
       simState.y = getTerrainHeight(simState.x, simState.z);
       simState.vx = 0; simState.vz = 0; simState.speedMs = 0; simState.speedKmh = 0;
       simState.pitch = 0; simState.roll = 0; simState.suspBounce = 0;
