@@ -5691,18 +5691,32 @@
         }
       }
 
-      // Soft collision with AI traffic cars
+      // Traffic cars are moving contact bodies. Their current path velocity is
+      // subtracted before solving contact, then restored to the player's world
+      // velocity so the impulse is relative to the moving vehicle.
       for (let i = 0; i < trafficCars.length; i++) {
         const tc = trafficCars[i];
-        const dx = st.x - tc.x, dz = st.z - tc.z;
-        const d = Math.hypot(dx, dz);
-        if (d < 3.1 && d > 0.01) {
-          const nx = dx / d, nz = dz / d;
-          st.x += nx * (3.1 - d) * 0.8;
-          st.z += nz * (3.1 - d) * 0.8;
-          const relSpd = Math.hypot(st.vx, st.vz);
-          st.vx *= 0.48; st.vz *= 0.48;
-          if (relSpd > 4.0) onCollisionImpact(relSpd * 0.8);
+        const yaw = tc.mesh.rotation.y;
+        const absSin = Math.abs(Math.sin(yaw));
+        const absCos = Math.abs(Math.cos(yaw));
+        const halfX = 0.93 * absCos + 2.15 * absSin;
+        const halfZ = 0.93 * absSin + 2.15 * absCos;
+        const contact = resolveLc300StaticAabbContact({
+          x: st.x, z: st.z,
+          vx: st.vx - (tc.vx || 0),
+          vz: st.vz - (tc.vz || 0),
+          heading: st.heading,
+          yawRateRadPerSec: st.collisionYawRateRadPerSec || 0,
+          minX: tc.x - halfX, maxX: tc.x + halfX,
+          minZ: tc.z - halfZ, maxZ: tc.z + halfZ,
+        });
+        if (contact.collided) {
+          st.x = contact.x;
+          st.z = contact.z;
+          st.vx = contact.vx + (tc.vx || 0);
+          st.vz = contact.vz + (tc.vz || 0);
+          st.collisionYawRateRadPerSec = contact.yawRateRadPerSec;
+          if (contact.impactSpeedMps > 4.0) onCollisionImpact(contact.impactSpeedMps * 0.8);
         }
       }
 
@@ -5973,6 +5987,8 @@
     function updateTraffic(dt, nowSec) {
       for (let i = 0; i < trafficCars.length; i++) {
         const tc = trafficCars[i];
+        const previousX = tc.x;
+        const previousZ = tc.z;
         if (tc.type === 'ring') {
           tc.angle += tc.speed * dt;
           tc.x = Math.cos(tc.angle) * tc.radius;
@@ -5992,6 +6008,22 @@
             tc.mesh.rotation.y = tc.dir > 0 ? 0 : Math.PI;
           }
           tc.mesh.position.set(tc.x, 0, tc.z);
+        }
+        if (tc.hasPreviousPosition && dt > 0) {
+          const dx = tc.x - previousX;
+          const dz = tc.z - previousZ;
+          if (Math.hypot(dx, dz) < 25) {
+            tc.vx = dx / dt;
+            tc.vz = dz / dt;
+          } else {
+            // A path wrap is a teleport, not a physical traffic velocity.
+            tc.vx = 0;
+            tc.vz = 0;
+          }
+        } else {
+          tc.vx = 0;
+          tc.vz = 0;
+          tc.hasPreviousPosition = true;
         }
       }
       // Traffic light cycle
