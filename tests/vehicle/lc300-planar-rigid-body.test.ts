@@ -7,7 +7,7 @@ import {
 
 const box = { minX: -1, maxX: 1, minZ: -1, maxZ: 1 };
 
-test("no contact leaves the planar body unchanged", () => {
+test("separated oriented footprint remains unchanged", () => {
   const result = resolveLc300StaticAabbContact({
     x: 4, z: 0, vx: 3, vz: 0, heading: 0, ...box,
   });
@@ -16,19 +16,20 @@ test("no contact leaves the planar body unchanged", () => {
   assert.equal(result.x, 4);
 });
 
-test("head-on contact produces an outward impulse and positional correction", () => {
+test("head-on face contact produces an outward impulse without artificial yaw", () => {
   const result = resolveLc300StaticAabbContact({
-    x: 2.2, z: 0, vx: -8, vz: 0, heading: 0, ...box,
+    x: 1.7, z: 0, vx: -8, vz: 0, heading: 0, ...box,
   });
   assert.equal(result.collided, true);
   assert.ok(result.normalImpulseNs > 0);
   assert.ok(result.vx > -8);
-  assert.ok(result.x > 2.2);
+  assert.ok(result.x > 1.7);
+  assert.ok(Math.abs(result.yawRateRadPerSec) < 1e-9);
 });
 
 test("offset corner impact creates collision-induced yaw", () => {
   const result = resolveLc300StaticAabbContact({
-    x: 2.05, z: 2.05, vx: -5, vz: -5, heading: 0, ...box,
+    x: 1.8, z: 2.5, vx: -5, vz: -5, heading: 0, ...box,
   });
   assert.equal(result.collided, true);
   assert.ok(Math.abs(result.yawRateRadPerSec) > 0);
@@ -36,12 +37,12 @@ test("offset corner impact creates collision-induced yaw", () => {
 
 test("stationary overlap is depenetrated without adding kinetic energy", () => {
   const result = resolveLc300StaticAabbContact({
-    x: 2.2, z: 0, vx: 0, vz: 0, heading: 0, ...box,
+    x: 1.7, z: 0, vx: 0, vz: 0, heading: 0, ...box,
   });
   assert.equal(result.collided, true);
   assert.equal(result.vx, 0);
   assert.equal(result.vz, 0);
-  assert.ok(result.x > 2.2);
+  assert.ok(result.x > 1.7);
 });
 
 test("collision yaw decays smoothly and rejects invalid time steps", () => {
