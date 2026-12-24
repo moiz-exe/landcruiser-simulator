@@ -6780,6 +6780,15 @@
     });
 
     // Touch Controls (Draggable Steering Wheel + Pedals)
+    function resetTouchControls() {
+      touchInput.steer = 0;
+      touchInput.gas = false;
+      touchInput.brake = false;
+      touchInput.handbrake = false;
+      document.querySelectorAll('.touch-pedal').forEach((el) => el.classList.remove('pressed'));
+      const steeringIcon = document.querySelector('#touch-wheel svg');
+      if (steeringIcon) steeringIcon.style.transform = 'rotate(0deg)';
+    }
     const wheelEl = document.getElementById('touch-wheel');
     let wheelPtrId = null;
     let wheelCenterX = 0;
@@ -6803,14 +6812,16 @@
     };
     wheelEl.addEventListener('pointerup', resetWheel);
     wheelEl.addEventListener('pointercancel', resetWheel);
+    wheelEl.addEventListener('lostpointercapture', resetWheel);
 
     const bindTouchPedal = (id, field) => {
       const el = document.getElementById(id);
-      el.addEventListener('pointerdown', (e) => { e.preventDefault(); audio.unlock(); touchInput[field] = true; el.classList.add('pressed'); });
+      el.addEventListener('pointerdown', (e) => { e.preventDefault(); audio.unlock(); el.setPointerCapture(e.pointerId); touchInput[field] = true; el.classList.add('pressed'); });
       const off = () => { touchInput[field] = false; el.classList.remove('pressed'); };
       el.addEventListener('pointerup', off);
       el.addEventListener('pointerleave', off);
       el.addEventListener('pointercancel', off);
+      el.addEventListener('lostpointercapture', off);
     };
     bindTouchPedal('touch-gas', 'gas');
     bindTouchPedal('touch-brake', 'brake');
@@ -6857,7 +6868,14 @@
       keys.add(e.code);
     });
     window.addEventListener('keyup', (e) => { keys.delete(e.code); });
-    window.addEventListener('blur', () => { keys.clear(); touchInput.gas = false; touchInput.brake = false; touchInput.handbrake = false; });
+    window.addEventListener('blur', () => { keys.clear(); resetTouchControls(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        keys.clear();
+        resetTouchControls();
+        if (simState.screen === 'playing') togglePause();
+      }
+    });
 
     // Free Camera Orbit Drag & Zoom
     renderer.domElement.addEventListener('pointerdown', (e) => {
