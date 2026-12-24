@@ -32,6 +32,7 @@ test('simulator boots, renders WebGL, and enters driving mode', async ({ page })
     };
   }).lc300GeometryAudit);
   expect(geometryAudit).toBeDefined();
+  console.log('[LC300_GEOMETRY_AUDIT]', JSON.stringify(geometryAudit));
   expect(geometryAudit!.wheelbase_m).toBeCloseTo(2.85, 3);
   expect(geometryAudit!.frontTrack_m).toBeCloseTo(1.667, 3);
   expect(geometryAudit!.rearTrack_m).toBeCloseTo(1.668, 3);
