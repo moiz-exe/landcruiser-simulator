@@ -5,6 +5,15 @@ import {
   stepLc300LiveChassisSuspension,
 } from "../../src/physics/lc300-live-chassis-suspension.js";
 
+type ChassisState = {
+  bodyTravelM: number;
+  bodyVelocityMps: number;
+  pitchRad: number;
+  pitchRateRadPerSec: number;
+  rollRad: number;
+  rollRateRadPerSec: number;
+};
+
 const flatContacts = () => [
   { id: "FL", offsetM: 0, velocityMps: 0 },
   { id: "FR", offsetM: 0, velocityMps: 0 },
@@ -22,7 +31,8 @@ test("flat terrain balances sprung mass at static ride height", () => {
   assert.ok(Math.abs(result.state.bodyTravelM) < 1e-9);
   assert.ok(Math.abs(result.state.pitchRad) < 1e-9);
   assert.ok(Math.abs(result.state.rollRad) < 1e-9);
-  for (const force of Object.values(result.cornerReactionsN)) {
+  const cornerReactions = result.cornerReactionsN as Record<string, number>;
+  for (const force of Object.values(cornerReactions)) {
     assert.ok(force > 0);
   }
 });
@@ -37,11 +47,12 @@ test("single front-left terrain input produces independent pitch and roll respon
   });
   assert.notEqual(result.state.pitchRad, 0);
   assert.notEqual(result.state.rollRad, 0);
-  assert.ok(result.cornerReactionsN.FL > result.cornerReactionsN.FR);
+  const cornerReactions = result.cornerReactionsN as Record<string, number>;
+  assert.ok(cornerReactions.FL > cornerReactions.FR);
 });
 
 test("body response remains within travel and angular limits", () => {
-  let state = createLc300LiveChassisSuspensionState();
+  let state: ChassisState = createLc300LiveChassisSuspensionState();
   const contacts = flatContacts().map((contact) => ({
     ...contact,
     offsetM: 0.32,
