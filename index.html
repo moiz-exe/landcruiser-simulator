@@ -5600,7 +5600,16 @@
 
       // Apply braking smoothly toward zero without jitter
       if (braking > 0) {
-        const decel = braking * effGrip * dt;
+        const brakeEnvelope = calculateLc300TyreForceEnvelope({
+          longitudinalAccelMps2: 0,
+          lateralAccelMps2: 0,
+          frictionCoefficient: effGrip,
+          normalLoadN: 2700 * 9.81,
+          brakingDemandMps2: braking * effGrip,
+          absEnabled: st.absEnabled !== false,
+        });
+        st.absActive = brakeEnvelope.absActive;
+        const decel = brakeEnvelope.appliedBrakeMps2 * dt;
         if (Math.abs(fwdVel) <= decel) fwdVel = 0;
         else fwdVel -= Math.sign(fwdVel) * decel;
       }
@@ -5619,7 +5628,7 @@
         absEnabled: st.absEnabled !== false,
       });
       latVel += tyreEnvelope.lateralAccelMps2 * dt;
-      st.absActive = tyreEnvelope.absActive;
+      st.absActive = st.absActive || tyreEnvelope.absActive;
 
       // Grip-limited yaw response with a simple ESC correction layer.
       const wheelbase = LC300_WHEEL_GEOMETRY_TARGETS.wheelbaseM;
