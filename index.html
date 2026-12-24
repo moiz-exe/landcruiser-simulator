@@ -5197,6 +5197,7 @@
       pitch: 0,
       roll: 0,
       suspBounce: 0,
+      suspensionBodyTravelM: 0,
       suspensionVelocityMps: 0,
       pitchRateRadPerSec: 0,
       rollRateRadPerSec: 0,
@@ -5328,6 +5329,7 @@
       simState.y = getTerrainHeight(simState.x, simState.z);
       simState.vx = 0; simState.vz = 0; simState.speedMs = 0; simState.speedKmh = 0;
       simState.pitch = 0; simState.roll = 0; simState.suspBounce = 0;
+      simState.suspensionBodyTravelM = 0;
       simState.suspensionVelocityMps = 0;
       simState.pitchRateRadPerSec = 0;
       simState.rollRateRadPerSec = 0;
@@ -5777,7 +5779,7 @@
       const bump = surf.bump * Math.sin(nowSec * (10 + st.speedKmh * 0.25)) * Math.min(1, st.speedKmh / 24) + sbBounce;
       const chassisSuspensionStep = stepLc300LiveChassisSuspension({
         state: {
-          bodyTravelM: st.suspBounce,
+          bodyTravelM: st.suspensionBodyTravelM,
           bodyVelocityMps: st.suspensionVelocityMps,
           pitchRad: st.pitch,
           pitchRateRadPerSec: st.pitchRateRadPerSec,
@@ -5795,7 +5797,8 @@
       });
       st.pitch = chassisSuspensionStep.state.pitchRad;
       st.roll = chassisSuspensionStep.state.rollRad;
-      st.suspBounce = THREE.MathUtils.clamp(chassisSuspensionStep.state.bodyTravelM + bump, -0.18, 0.18);
+      st.suspensionBodyTravelM = chassisSuspensionStep.state.bodyTravelM;
+      st.suspBounce = THREE.MathUtils.clamp(st.suspensionBodyTravelM + bump, -0.18, 0.18);
       st.suspensionVelocityMps = chassisSuspensionStep.state.bodyVelocityMps;
       st.pitchRateRadPerSec = chassisSuspensionStep.state.pitchRateRadPerSec;
       st.rollRateRadPerSec = chassisSuspensionStep.state.rollRateRadPerSec;
