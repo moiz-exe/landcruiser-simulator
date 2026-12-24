@@ -5620,7 +5620,7 @@
       const prevLat = Math.abs(latVel);
       const requestedLatAccel = -latVel * effGrip * driftGrip * LC300_KINEMATIC_TUNING.lateral.dampingPerSecond;
       const tyreEnvelope = calculateLc300TyreForceEnvelope({
-        longitudinalAccelMps2: driveAccel,
+        longitudinalAccelMps2: driveAccel - (braking > 0 ? braking * effGrip : 0),
         lateralAccelMps2: requestedLatAccel,
         frictionCoefficient: effGrip * driftGrip,
         normalLoadN: 2700 * 9.81,
