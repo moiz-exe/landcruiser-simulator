@@ -135,12 +135,23 @@ Each test should store build hash, physics timestep, tuning revision, initial co
 - **Performance gate:** physics remains stable at variable render frame rates using a fixed physics timestep.
 - **Regression gate:** existing controls, camera modes, missions and environment remain usable after each migration stage.
 
-## 6. Tyre, mobile and planar collision increments (2026-12-24)\n\n- `src/physics/lc300-tyre-controls.js` provides a bounded combined-slip friction circle, brake-demand limiting for ABS, and yaw-error attenuation for ESC. The live kinematic step applies the lateral force envelope, grip-limited yaw target and ABS brake cap.\n- `tests/vehicle/lc300-tyre-controls.test.ts` covers low-demand preservation, combined-slip saturation, ABS intervention, ESC correction and invalid inputs.\n- The tyre model uses a provisional 2,700 kg reference load and surface grip coefficients inherited from the prototype. It does not distribute dynamic load across four tyre contact patches and must not be described as a measured tyre model.\n- Mobile touch pedals use pointer capture and clear on pointer cancellation, lost capture, browser blur or hidden-page transition. The simulator pauses when the page is backgrounded.\n- `src/physics/lc300-planar-rigid-body.js` now tests the oriented rectangular vehicle footprint against static AABBs with SAT, resolves normal and friction impulses using provisional mass/yaw inertia, and returns collision-induced yaw. The yaw response is damped and reset at mode spawn. `tests/vehicle/lc300-planar-rigid-body.test.ts` covers separated geometry, face impacts, corner yaw, stationary depenetration and yaw damping.\n- This is a 2D planar rigid-body contact layer only. Forward/lateral drive targets and steering yaw still come from the existing kinematic model; the vehicle is not yet a full 3D rigid body with independently constrained wheels.\n\n## 7. Immediate next engineering task\n\n
+## 6. Tyre, mobile and planar collision increments (2026-12-24)
+
+- `src/physics/lc300-tyre-controls.js` provides a bounded combined-slip friction circle, brake-demand limiting for ABS, and yaw-error attenuation for ESC. The live kinematic step applies the lateral force envelope, grip-limited yaw target and ABS brake cap.
+- `tests/vehicle/lc300-tyre-controls.test.ts` covers low-demand preservation, combined-slip saturation, ABS intervention, ESC correction and invalid inputs.
+- The tyre model uses a provisional 2,700 kg reference load and surface grip coefficients inherited from the prototype. It does not distribute dynamic load across four tyre contact patches and must not be described as a measured tyre model.
+- Mobile touch pedals use pointer capture and clear on pointer cancellation, lost capture, browser blur or hidden-page transition. The simulator pauses when the page is backgrounded.
+- `src/physics/lc300-planar-rigid-body.js` now tests the oriented rectangular vehicle footprint against static AABBs with SAT, resolves normal and friction impulses using provisional mass/yaw inertia, and returns collision-induced yaw. The yaw response is damped and reset at mode spawn. `tests/vehicle/lc300-planar-rigid-body.test.ts` covers separated geometry, face impacts, corner yaw, stationary depenetration and yaw damping.
+- This is a 2D planar rigid-body contact layer only. Forward/lateral drive targets and steering yaw still come from the existing kinematic model; the vehicle is not yet a full 3D rigid body with independently constrained wheels.
+
+## 8. Immediate next engineering task
+
+
 
 The wheel-anchor helper, runtime mesh-envelope audit and browser smoke test now exist. The next gate is to capture and review the actual runtime envelope, then approve a dimensionally suitable, redistributable exterior asset and a separate right-hand-drive cabin. Do not add Rapier rigid-body dynamics, tune suspension rates, or connect donor wheel hardpoints until the selected model's body shell, wheel centres, coordinate orientation and licence pass review. The current YOYO donor remains rejected as a complete vehicle because its cockpit is left-hand drive and its measured wheelbase, track and tyre size differ from the target.
 
 
-## 7. First procedural geometry correction (2026-12-20)
+## 9. First procedural geometry correction (2026-12-20)
 
 The existing procedural wheel anchors were inspected in `index.html`:
 - front/rear wheel-centre Z coordinates are +1.425 m / −1.425 m, giving a 2.850 m wheelbase;
