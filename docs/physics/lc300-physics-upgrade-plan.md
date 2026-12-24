@@ -12,8 +12,8 @@
 | B — physical chassis | Not started | No Rapier runtime integration or full chassis rigid body. Horizontal movement, yaw and obstacle response remain kinematic; approved vehicle geometry and measured wheel centres are still needed. |
 | C — wheel and suspension | Partial | Four live wheel contacts now feed spring, damper, bump-stop and anti-roll forces; the resulting forces drive sprung-body vertical travel, pitch and roll. Wheel contact offsets remain kinematic terrain samples rather than rigid-body wheel constraints. |
 | D — powertrain | Partial | Published torque/power anchors and provisional torque interpolation are tested; gear coupling exists. Full OEM gear ratios and calibration remain unverified. |
-| E — tyres, brakes and stability | Not complete | Current grip multipliers are provisional. No calibrated combined-slip tyre model, ABS or validated stability control. |
-| F — validation and regression | Partial | Node tests, TypeScript type-check, Chromium browser smoke test and production build run in CI. Repeatable measured handling/performance test scenes and OEM comparisons remain. |
+| E — tyres, brakes and stability | Partial | A provisional combined-slip friction-circle limiter, ABS brake release and yaw-limiting ESC layer now run in the kinematic update and have deterministic unit tests. No calibrated tyre curves, load transfer model or OEM intervention calibration. |
+| F — validation and regression | Partial | Node tests, TypeScript type-check, Chromium browser smoke test and production build run in CI. Mobile controls now capture pointers, release safely on cancellation/focus loss, and pause when the page is backgrounded. Repeatable measured handling/performance test scenes and OEM comparisons remain. |
 
 **Asset gate:** the current procedural seven-seat RHD cabin blockout and Dark Red default are present. They are not a substitute for an approved, dimensionally validated production vehicle model. The inspected YOYO asset is LHD and is not suitable as the complete vehicle.
 
@@ -72,7 +72,7 @@ A guessed value may be used for an early prototype only when it is explicitly la
 - AJA0F gear, final-drive and 4L low-range ratios now drive the prototype's engine-speed coupling. Torque-converter behaviour remains estimated.
 - Four-corner spring/damper/bump-stop and anti-roll forces are now connected to a live sprung-body integrator for vertical travel, pitch and roll. The integration is covered by deterministic equilibrium, asymmetric-contact, travel-limit and input-validation tests in `tests/vehicle/lc300-live-chassis-suspension.test.ts`; see [suspension foundation](./four-corner-suspension-foundation.md).
 - A damped second-order response remains responsible for individual visual wheel travel, while the new `src/physics/lc300-live-chassis-suspension.js` applies the four-corner forces to a sprung-body vertical/pitch/roll response. The body integrator is force-based but is still layered over kinematic horizontal movement, not a full rigid-body chassis.
-- Current live movement remains a hybrid prototype: force-based sprung-body suspension response with kinematic horizontal movement and collision resolution. There is no full rigid-body chassis, calibrated tyre model, or OEM suspension hardpoint data.
+- Current live movement remains a hybrid prototype: force-based sprung-body suspension response with kinematic horizontal movement and collision resolution. A provisional combined-slip friction-circle limiter, ABS brake release and ESC yaw correction are integrated; these are gameplay approximations, not calibrated tyre curves or Toyota control logic. There is no full rigid-body chassis or OEM suspension hardpoint data.
 
 ## 5. Recommended implementation architecture
 
@@ -135,7 +135,7 @@ Each test should store build hash, physics timestep, tuning revision, initial co
 - **Performance gate:** physics remains stable at variable render frame rates using a fixed physics timestep.
 - **Regression gate:** existing controls, camera modes, missions and environment remain usable after each migration stage.
 
-## 6. Immediate next engineering task
+## 6. Tyre and mobile-control increment (2026-12-24)\n\n- `src/physics/lc300-tyre-controls.js` provides a bounded combined-slip friction circle, brake-demand limiting for ABS, and yaw-error attenuation for ESC. The live kinematic step now applies the lateral force envelope, grip-limited yaw target and ABS brake cap.\n- `tests/vehicle/lc300-tyre-controls.test.ts` covers low-demand preservation, combined-slip saturation, ABS intervention, ESC correction and invalid inputs.\n- The model uses a provisional 2,700 kg reference load and surface grip coefficients inherited from the current prototype. It does not distribute dynamic load across four tyre contact patches and must not be described as a measured tyre model.\n- Mobile touch pedals use pointer capture and clear on pointer cancellation, lost capture, browser blur or hidden-page transition. The simulator pauses when the page is backgrounded.\n\n## 7. Immediate next engineering task
 
 The wheel-anchor helper, runtime mesh-envelope audit and browser smoke test now exist. The next gate is to capture and review the actual runtime envelope, then approve a dimensionally suitable, redistributable exterior asset and a separate right-hand-drive cabin. Do not add Rapier rigid-body dynamics, tune suspension rates, or connect donor wheel hardpoints until the selected model's body shell, wheel centres, coordinate orientation and licence pass review. The current YOYO donor remains rejected as a complete vehicle because its cockpit is left-hand drive and its measured wheelbase, track and tyre size differ from the target.
 
