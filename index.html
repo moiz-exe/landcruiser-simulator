@@ -1727,6 +1727,7 @@
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
     import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js';
     import { stepLc300SuspensionCorner } from './src/physics/lc300-live-suspension-response.js';
+    import { calculateLc300TyreForceEnvelope, applyLc300StabilityControl } from './src/physics/lc300-tyre-controls.js';
     import { createLc300LiveChassisSuspensionState, stepLc300LiveChassisSuspension } from './src/physics/lc300-live-chassis-suspension.js';
     import { readSimulatorProfile, writeSimulatorProfile } from './src/persistence/simulator-profile.js';
     import { LC300_WHEEL_ANCHORS, LC300_WHEEL_AXLE_Z, LC300_WHEEL_GEOMETRY_TARGETS, LC300_TYRE_GEOMETRY } from './src/vehicle/config/lc300-wheel-anchors.js';
@@ -5604,16 +5605,35 @@
         else fwdVel -= Math.sign(fwdVel) * decel;
       }
 
-      // Lateral tire grip & drifting (lower grip when handbraking or on sand/mud/rain)
+      // Combined-slip tyre envelope: longitudinal drive demand consumes part of
+      // the available friction circle before lateral correction is applied.
       const driftGrip = hbActive && Math.abs(fwdVel) > LC300_KINEMATIC_TUNING.lateral.handbrakeDriftSpeedMs ? LC300_KINEMATIC_TUNING.lateral.handbrakeGripMultiplier : 1.0;
-      const latDamp = calculateLateralDampingFactor(effGrip * driftGrip, dt);
       const prevLat = Math.abs(latVel);
-      latVel *= latDamp;
+      const requestedLatAccel = -latVel * effGrip * driftGrip * LC300_KINEMATIC_TUNING.lateral.dampingPerSecond;
+      const tyreEnvelope = calculateLc300TyreForceEnvelope({
+        longitudinalAccelMps2: driveAccel,
+        lateralAccelMps2: requestedLatAccel,
+        frictionCoefficient: effGrip * driftGrip,
+        normalLoadN: 2700 * 9.81,
+        brakingDemandMps2: braking * effGrip,
+        absEnabled: st.absEnabled !== false,
+      });
+      latVel += tyreEnvelope.lateralAccelMps2 * dt;
+      st.absActive = tyreEnvelope.absActive;
 
-      // Steering yaw kinematics
+      // Grip-limited yaw response with a simple ESC correction layer.
       const wheelbase = LC300_WHEEL_GEOMETRY_TARGETS.wheelbaseM;
-      const turnRate = calculateYawRate(fwdVel, wheelbase, st.steerAngle, effGrip);
-      st.heading += turnRate * dt * (hbActive && Math.abs(fwdVel) > LC300_KINEMATIC_TUNING.yaw.handbrakeYawSpeedMs ? LC300_KINEMATIC_TUNING.yaw.handbrakeMultiplier : 1.0);
+      const requestedYawRate = calculateYawRate(fwdVel, wheelbase, st.steerAngle, effGrip);
+      const yawLimit = tyreEnvelope.maxAccelerationMps2 / Math.max(1.0, Math.abs(fwdVel));
+      const targetYawRate = THREE.MathUtils.clamp(requestedYawRate, -yawLimit, yawLimit);
+      const stability = applyLc300StabilityControl({
+        requestedYawRateRadPerSec: requestedYawRate,
+        targetYawRateRadPerSec: targetYawRate,
+        enabled: st.escEnabled !== false,
+      });
+      st.escActive = stability.active;
+      const turnRate = stability.yawRateRadPerSec;
+      st.heading += turnRate * dt * (hbActive && Math.abs(fwdVel) > LC300_KINEMATIC_TUNING.yaw.handbrakeYawSpeedMs ? LC300_KINEMATIC_TUNING.yaw.handbrakeYawMultiplier : 1.0);
 
       // Reconstruct world velocity
       const nFwdX = Math.sin(st.heading);
