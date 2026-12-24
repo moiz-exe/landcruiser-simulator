@@ -13,6 +13,29 @@ The playable procedural vehicle already contains a **right-hand-drive cockpit bl
 
 This is a useful in-game blockout, not a completed OEM-accurate cabin. Seat shapes, dashboard geometry, control placement, trim boundaries, stitching, materials and camera ergonomics still need visual comparison against licensed Pakistan-market references. The current Dark Red hex value is a provisional art-direction colour, not a Toyota upholstery code. The inspected YOYO model remains excluded because its donor cockpit is left-hand drive.
 
+## Uploaded donor review — YOYO "300 land cruiser" (2026-12-24)
+
+The user-supplied archive `300_land_cruiser(1).zip` was inspected directly. It contains `scene.gltf`, `scene.bin`, and `license.txt`; no image/texture files are included.
+
+| Inspection item | Result |
+|---|---|
+| Source | [YOYO — 300 land cruiser on Sketchfab](https://sketchfab.com/3d-models/300-land-cruiser-60b30561361645bc9e16a8f299ce8f28) |
+| Licence in archive metadata | CC BY 4.0; attribution required; commercial use allowed under the stated licence |
+| glTF | 2.0 |
+| Scene structure | 204 nodes, 109 meshes, 40 materials |
+| Geometry | approximately 710,600 vertices and 1,093,327 triangles |
+| Embedded images | 0 |
+| Approximate measured envelope from the donor inspection | 4.989 m long × 2.329 m wide including mirrors × 1.970 m high |
+| Cabin handedness | Left-hand drive; incompatible with the Pakistan RHD target |
+
+**Decision: do not integrate this archive as the simulator's vehicle or cabin.** The handedness is wrong, the donor dimensions and wheel geometry are not the target's measured geometry, and its triangle count is costly for a browser-first project. The archive's separate mesh nodes may be useful for visual comparison or carefully isolated part studies, but no part is approved for runtime reuse until its local transform, scale, orientation, material, and fit against the target geometry are individually verified. In particular, do not assume the donor wheels can be dropped onto the existing wheel anchors.
+
+No donor files have been copied into `public/` or the production bundle. The current procedural RHD cockpit and wheel anchors remain authoritative.
+
+If any donor geometry is later modified or redistributed, retain this attribution in the shipped credits and repository asset manifest:
+
+> This work is based on "300 land cruiser" (https://sketchfab.com/3d-models/300-land-cruiser-60b30561361645bc9e16a8f299ce8f28) by YOYO (https://sketchfab.com/yarik031206), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+
 ## 1. Visual target lock
 
 - Generation: Toyota Land Cruiser 300 (J300).
