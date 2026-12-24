@@ -1727,6 +1727,7 @@
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
     import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js';
     import { stepLc300SuspensionCorner } from './src/physics/lc300-live-suspension-response.js';
+    import { createLc300LiveChassisSuspensionState, stepLc300LiveChassisSuspension } from './src/physics/lc300-live-chassis-suspension.js';
     import { readSimulatorProfile, writeSimulatorProfile } from './src/persistence/simulator-profile.js';
     import { LC300_WHEEL_ANCHORS, LC300_WHEEL_AXLE_Z, LC300_WHEEL_GEOMETRY_TARGETS, LC300_TYRE_GEOMETRY } from './src/vehicle/config/lc300-wheel-anchors.js';
     import { LC300_COCKPIT_LAYOUT, LC300_ZX_DARK_RED_INTERIOR } from './src/vehicle/config/lc300-cockpit-layout.js';
@@ -3991,7 +3992,7 @@
         }
         suspensionStruts.push({ strut, coil, baseY: 0.62 });
 
-        wheels.push({ steerPivot, spinGroup, rimDesigns, front: wd.front, baseX: wd.x, baseZ: wd.z, contactOffset: 0 });
+        wheels.push({ name: wd.name, steerPivot, spinGroup, rimDesigns, front: wd.front, baseX: wd.x, baseZ: wd.z, contactOffset: 0 });
       });
 
       // -----------------------------------------------------------------------
@@ -5196,6 +5197,9 @@
       pitch: 0,
       roll: 0,
       suspBounce: 0,
+      suspensionVelocityMps: 0,
+      pitchRateRadPerSec: 0,
+      rollRateRadPerSec: 0,
       rpm: 750,
       gearMode: 'D', // 'P' | 'R' | 'N' | 'D'
       autoGear: 1,
@@ -5324,6 +5328,9 @@
       simState.y = getTerrainHeight(simState.x, simState.z);
       simState.vx = 0; simState.vz = 0; simState.speedMs = 0; simState.speedKmh = 0;
       simState.pitch = 0; simState.roll = 0; simState.suspBounce = 0;
+      simState.suspensionVelocityMps = 0;
+      simState.pitchRateRadPerSec = 0;
+      simState.rollRateRadPerSec = 0;
       simState.steerAngle = 0; simState.handbrake = false;
       simState.gearMode = 'D'; simState.autoGear = 1;
       simState.engineOn = true;
@@ -5768,9 +5775,30 @@
       const corneringRoll = -turnRate * fwdVel * 0.0085 * dm.rollMul;
       const targetRoll = THREE.MathUtils.clamp(corneringRoll + terrainRoll * 0.55, -0.12, 0.12);
       const bump = surf.bump * Math.sin(nowSec * (10 + st.speedKmh * 0.25)) * Math.min(1, st.speedKmh / 24) + sbBounce;
-      st.pitch = THREE.MathUtils.damp(st.pitch, targetPitch, 9.5, dt);
-      st.roll = THREE.MathUtils.damp(st.roll, targetRoll, 7.5, dt);
-      st.suspBounce = THREE.MathUtils.damp(st.suspBounce, bump, 15, dt);
+      const chassisSuspensionStep = stepLc300LiveChassisSuspension({
+        state: {
+          bodyTravelM: st.suspBounce,
+          bodyVelocityMps: st.suspensionVelocityMps,
+          pitchRad: st.pitch,
+          pitchRateRadPerSec: st.pitchRateRadPerSec,
+          rollRad: st.roll,
+          rollRateRadPerSec: st.rollRateRadPerSec,
+        },
+        wheelContacts: wheelTerrain.map(({ wheel }) => ({
+          id: wheel.name,
+          offsetM: wheel.contactOffset || 0,
+          velocityMps: wheel.contactVelocityMps || 0,
+        })),
+        dt,
+        targetPitchRad: targetPitch,
+        targetRollRad: targetRoll,
+      });
+      st.pitch = chassisSuspensionStep.state.pitchRad;
+      st.roll = chassisSuspensionStep.state.rollRad;
+      st.suspBounce = THREE.MathUtils.clamp(chassisSuspensionStep.state.bodyTravelM + bump, -0.18, 0.18);
+      st.suspensionVelocityMps = chassisSuspensionStep.state.bodyVelocityMps;
+      st.pitchRateRadPerSec = chassisSuspensionStep.state.pitchRateRadPerSec;
+      st.rollRateRadPerSec = chassisSuspensionStep.state.rollRateRadPerSec;
       st.trauma = Math.max(0, st.trauma - dt * 1.9);
 
       // Spawn dust/smoke particles
