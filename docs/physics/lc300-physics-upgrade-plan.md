@@ -1,7 +1,7 @@
 # LC300 Physics Upgrade — Baseline Audit and Implementation Plan
 
 **Target:** 2025 Pakistan-market Land Cruiser 300 ZX petrol (grade-to-VIN mapping still pending confirmation).  
-**Status:** The prototype now has a live four-corner spring/damper/bump-stop/anti-roll model feeding a force-based sprung-body response for vertical travel, pitch and roll. Horizontal translation, yaw and collision response remain kinematic; this is not yet a full rigid-body vehicle simulation. Suspension parameters are provisional estimates, not Toyota factory calibration.  
+**Status:** The prototype now combines force-based four-corner sprung-body suspension (vertical travel, pitch and roll), a kinematic powertrain/steering target, and a 2D planar rigid-body contact solver for oriented-rectangle obstacle impacts (normal/friction impulses and collision-induced yaw). It is a hybrid game-physics model, not a complete 3D rigid-body, four-wheel vehicle simulation. Dynamic tyre loads, wheel constraints and all suspension parameters remain provisional, not Toyota factory calibration.  
 **Vehicle specification source:** [Toyota Indus 2025 LC300 specification sheet](https://toyota-indus.com/wp-content/uploads/2025/11/LC-300-Spec-Sheet.pdf).
 
 ## Roadmap progress audit (2026-12-24)
@@ -9,7 +9,7 @@
 | Plan stage | Status | Evidence / remaining gate |
 |---|---|---|
 | A — data separation | <span>Partial</span> | Published spec, shared geometry targets, provisional kinematic tuning and centralized RHD cockpit anchors exist. Automated source-consistency tests and TypeScript checks are now in CI. Field-level tuning provenance and collision/render dimension unification remain. |
-| B — physical chassis | Not started | No Rapier runtime integration or full chassis rigid body. Horizontal movement, yaw and obstacle response remain kinematic; approved vehicle geometry and measured wheel centres are still needed. |
+| B — physical chassis | Partial | Planar X/Z rigid-body contact now uses oriented-rectangle SAT, normal/friction impulses, yaw inertia and impact yaw. Powertrain/steering still set kinematic velocity targets; there is no full 3D rigid-body chassis, wheel constraints or calibrated collider geometry. |
 | C — wheel and suspension | Partial | Four live wheel contacts now feed spring, damper, bump-stop and anti-roll forces; the resulting forces drive sprung-body vertical travel, pitch and roll. Wheel contact offsets remain kinematic terrain samples rather than rigid-body wheel constraints. |
 | D — powertrain | Partial | Published torque/power anchors and provisional torque interpolation are tested; gear coupling exists. Full OEM gear ratios and calibration remain unverified. |
 | E — tyres, brakes and stability | Partial | A provisional combined-slip friction-circle limiter, ABS brake release and yaw-limiting ESC layer now run in the kinematic update and have deterministic unit tests. No calibrated tyre curves, load transfer model or OEM intervention calibration. |
@@ -27,7 +27,7 @@ The existing `stepPhysics(dt, nowSec)` routine is a custom 2D/kinematic vehicle 
 - yaw rate uses a bicycle-model expression and reads the shared 2.850 m wheelbase target from `src/vehicle/config/lc300-wheel-anchors.js`;
 - steering angle is speed-limited and damped;
 - grip is selected from surface presets and multiplied by rain / terrain-mode modifiers;
-- obstacle collision uses a circular footprint against static AABBs.
+- static obstacle contact now uses an oriented rectangular X/Z footprint against AABBs, with separating-axis overlap, impulse-based normal/friction response and collision-induced yaw; the powertrain/steering integration remains kinematic.
 
 This is a useful playable prototype, but it is not a four-wheel rigid-body simulation. The current source contains no Rapier integration, no individual wheel suspension bodies, no tyre slip model, and no measured LC300 suspension hardpoints. The comment describing it as a “realistic SUV physics engine” should be understood as a prototype label, not a validated physical claim.
 
@@ -72,7 +72,7 @@ A guessed value may be used for an early prototype only when it is explicitly la
 - AJA0F gear, final-drive and 4L low-range ratios now drive the prototype's engine-speed coupling. Torque-converter behaviour remains estimated.
 - Four-corner spring/damper/bump-stop and anti-roll forces are now connected to a live sprung-body integrator for vertical travel, pitch and roll. The integration is covered by deterministic equilibrium, asymmetric-contact, travel-limit and input-validation tests in `tests/vehicle/lc300-live-chassis-suspension.test.ts`; see [suspension foundation](./four-corner-suspension-foundation.md).
 - A damped second-order response remains responsible for individual visual wheel travel, while the new `src/physics/lc300-live-chassis-suspension.js` applies the four-corner forces to a sprung-body vertical/pitch/roll response. The body integrator is force-based but is still layered over kinematic horizontal movement, not a full rigid-body chassis.
-- Current live movement remains a hybrid prototype: force-based sprung-body suspension response with kinematic horizontal movement and collision resolution. A provisional combined-slip friction-circle limiter, ABS brake release and ESC yaw correction are integrated; these are gameplay approximations, not calibrated tyre curves or Toyota control logic. There is no full rigid-body chassis or OEM suspension hardpoint data.
+- Current live movement remains a hybrid prototype: force-based sprung-body suspension response, kinematic powertrain/steering targets, and a planar rigid-body solver for static obstacle impacts. A provisional combined-slip friction-circle limiter, ABS brake release and ESC yaw correction are integrated; these are gameplay approximations, not calibrated tyre curves or Toyota control logic. There is no full 3D rigid-body chassis, individual wheel constraints or OEM suspension hardpoint data.
 
 ## 5. Recommended implementation architecture
 
@@ -85,11 +85,11 @@ Keep the current game running while replacing the movement core in stages. Progr
 4. **Not complete:** render dimensions, collision dimensions and physics dimensions still need one validated coordinate convention after a production vehicle asset is approved.
 
 ### Stage B — physical chassis
-1. Add Rapier 3D as a pinned dependency after confirming compatibility with the current Vite/browser setup.
-2. Create a single chassis rigid body with a provisional mass inside the published kerb range.
-3. Use a simplified convex/compound collision shape, not the high-poly render mesh.
-4. Set the wheelbase and track from the published dimensions.
-5. Place wheel centres from the chosen 3D model or measured orthographic references; do not infer their offsets from the overall body envelope alone.
+1. **Partially implemented:** planar X/Z contact response uses an oriented rectangular vehicle footprint tested against static AABBs with SAT.
+2. **Partially implemented:** normal and friction impulses update translation and yaw using provisional mass and yaw inertia; collision-induced yaw decays smoothly and resets on mode spawn.
+3. **Not complete:** replace kinematic powertrain/steering targets with a fixed-step 3D rigid-body chassis only after the Rapier/browser integration and geometry gates are verified.
+4. Add a simplified convex/compound collision shape, not the high-poly render mesh.
+5. Set wheelbase and track from published dimensions; place wheel centres from an approved model or measured references.
 6. Validate static ride height and ground clearance before tuning dynamic handling.
 
 ### Stage C — wheel and suspension model
@@ -135,7 +135,7 @@ Each test should store build hash, physics timestep, tuning revision, initial co
 - **Performance gate:** physics remains stable at variable render frame rates using a fixed physics timestep.
 - **Regression gate:** existing controls, camera modes, missions and environment remain usable after each migration stage.
 
-## 6. Tyre and mobile-control increment (2026-12-24)\n\n- `src/physics/lc300-tyre-controls.js` provides a bounded combined-slip friction circle, brake-demand limiting for ABS, and yaw-error attenuation for ESC. The live kinematic step now applies the lateral force envelope, grip-limited yaw target and ABS brake cap.\n- `tests/vehicle/lc300-tyre-controls.test.ts` covers low-demand preservation, combined-slip saturation, ABS intervention, ESC correction and invalid inputs.\n- The model uses a provisional 2,700 kg reference load and surface grip coefficients inherited from the current prototype. It does not distribute dynamic load across four tyre contact patches and must not be described as a measured tyre model.\n- Mobile touch pedals use pointer capture and clear on pointer cancellation, lost capture, browser blur or hidden-page transition. The simulator pauses when the page is backgrounded.\n\n## 7. Immediate next engineering task
+## 6. Tyre, mobile and planar collision increments (2026-12-24)\n\n- `src/physics/lc300-tyre-controls.js` provides a bounded combined-slip friction circle, brake-demand limiting for ABS, and yaw-error attenuation for ESC. The live kinematic step applies the lateral force envelope, grip-limited yaw target and ABS brake cap.\n- `tests/vehicle/lc300-tyre-controls.test.ts` covers low-demand preservation, combined-slip saturation, ABS intervention, ESC correction and invalid inputs.\n- The tyre model uses a provisional 2,700 kg reference load and surface grip coefficients inherited from the prototype. It does not distribute dynamic load across four tyre contact patches and must not be described as a measured tyre model.\n- Mobile touch pedals use pointer capture and clear on pointer cancellation, lost capture, browser blur or hidden-page transition. The simulator pauses when the page is backgrounded.\n- `src/physics/lc300-planar-rigid-body.js` now tests the oriented rectangular vehicle footprint against static AABBs with SAT, resolves normal and friction impulses using provisional mass/yaw inertia, and returns collision-induced yaw. The yaw response is damped and reset at mode spawn. `tests/vehicle/lc300-planar-rigid-body.test.ts` covers separated geometry, face impacts, corner yaw, stationary depenetration and yaw damping.\n- This is a 2D planar rigid-body contact layer only. Forward/lateral drive targets and steering yaw still come from the existing kinematic model; the vehicle is not yet a full 3D rigid body with independently constrained wheels.\n\n## 7. Immediate next engineering task\n\n
 
 The wheel-anchor helper, runtime mesh-envelope audit and browser smoke test now exist. The next gate is to capture and review the actual runtime envelope, then approve a dimensionally suitable, redistributable exterior asset and a separate right-hand-drive cabin. Do not add Rapier rigid-body dynamics, tune suspension rates, or connect donor wheel hardpoints until the selected model's body shell, wheel centres, coordinate orientation and licence pass review. The current YOYO donor remains rejected as a complete vehicle because its cockpit is left-hand drive and its measured wheelbase, track and tyre size differ from the target.
 
