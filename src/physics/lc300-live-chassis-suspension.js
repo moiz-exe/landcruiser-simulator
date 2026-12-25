@@ -1,4 +1,5 @@
 import { calculateFourCornerSuspensionForces } from "./lc300-four-corner-suspension.js";
+import { stepLc300RigidBody3D } from "./lc300-rigid-body-3d.js";
 
 export const LC300_LIVE_CHASSIS_TUNING = Object.freeze({
   sprungMassKg: 2450,
@@ -121,32 +122,96 @@ export function stepLc300LiveChassisSuspension({
   const pitch = Number.isFinite(state.pitchRad) ? state.pitchRad : 0;
   const roll = Number.isFinite(state.rollRad) ? state.rollRad : 0;
 
-  const verticalAcceleration = (
-    verticalForceN - tuning.sprungMassKg * tuning.gravityMps2
-    - tuning.verticalDampingNsPerM * bodyVelocity
-  ) / tuning.sprungMassKg;
-  const pitchAcceleration = (
-    pitchMomentNm
-    - tuning.pitchStiffnessNmPerRad * (pitch - targetPitchRad)
-    - tuning.pitchDampingNmsPerRad * pitchRate
-  ) / tuning.pitchInertiaKgM2;
-  const rollAcceleration = (
-    rollMomentNm
-    - tuning.rollStiffnessNmPerRad * (roll - targetRollRad)
-    - tuning.rollDampingNmsPerRad * rollRate
-  ) / tuning.rollInertiaKgM2;
+  // Convert the current sprung-body pitch/roll state to a unit quaternion.
+  // Vehicle X is pitch, Z is roll; yaw/planar travel remain owned by the
+  // vehicle handling layer until the complete wheel/ground constraint system
+  // is migrated to six degrees of freedom.
+  const hp = pitch * 0.5;
+  const hr = roll * 0.5;
+  const orientation = [
+    Math.sin(hp) * Math.cos(hr),
+    -Math.sin(hp) * Math.sin(hr),
+    Math.cos(hp) * Math.sin(hr),
+    Math.cos(hp) * Math.cos(hr),
+  ];
+  const forces = CORNERS.map((corner) => ({
+    pointM: [
+      corner.xSign * halfTrackM,
+      0,
+      corner.zSign * halfWheelbaseM,
+    ],
+    forceN: [0, cornerReactions[corner.id], 0],
+  }));
+  forces.push({
+    pointM: [0, 0, 0],
+    forceN: [0, -tuning.verticalDampingNsPerM * bodyVelocity, 0],
+  });
 
-  const nextBodyVelocity = clamp(bodyVelocity + verticalAcceleration * dt, -tuning.maxBodySpeedMps, tuning.maxBodySpeedMps);
-  const nextPitchRate = clamp(pitchRate + pitchAcceleration * dt, -tuning.maxAngularSpeedRadPerSec, tuning.maxAngularSpeedRadPerSec);
-  const nextRollRate = clamp(rollRate + rollAcceleration * dt, -tuning.maxAngularSpeedRadPerSec, tuning.maxAngularSpeedRadPerSec);
+  const rigidBodyStep = stepLc300RigidBody3D({
+    state: {
+      positionM: [0, bodyTravel, 0],
+      linearVelocityMps: [0, bodyVelocity, 0],
+      orientation,
+      angularVelocityRadPerSec: [pitchRate, 0, rollRate],
+    },
+    dt,
+    massKg: tuning.sprungMassKg,
+    inertiaKgM2: [tuning.pitchInertiaKgM2, 6000, tuning.rollInertiaKgM2],
+    forces,
+    torqueNm: [
+      -tuning.pitchStiffnessNmPerRad * (pitch - targetPitchRad)
+        - tuning.pitchDampingNmsPerRad * pitchRate,
+      0,
+      -tuning.rollStiffnessNmPerRad * (roll - targetRollRad)
+        - tuning.rollDampingNmsPerRad * rollRate,
+    ],
+    gravityMps2: tuning.gravityMps2,
+    linearDampingPerSecond: 0,
+    angularDampingPerSecond: 0,
+  });
+
+  const nextBodyVelocity = clamp(
+    rigidBodyStep.linearVelocityMps[1],
+    -tuning.maxBodySpeedMps,
+    tuning.maxBodySpeedMps,
+  );
+  const nextPitchRate = clamp(
+    rigidBodyStep.angularVelocityRadPerSec[0],
+    -tuning.maxAngularSpeedRadPerSec,
+    tuning.maxAngularSpeedRadPerSec,
+  );
+  const nextRollRate = clamp(
+    rigidBodyStep.angularVelocityRadPerSec[2],
+    -tuning.maxAngularSpeedRadPerSec,
+    tuning.maxAngularSpeedRadPerSec,
+  );
+  const q = rigidBodyStep.orientation;
+  const nextPitch = clamp(
+    2 * Math.atan2(q[0], q[3]),
+    -tuning.maxPitchRad,
+    tuning.maxPitchRad,
+  );
+  const nextRoll = clamp(
+    2 * Math.atan2(q[2], q[3]),
+    -tuning.maxRollRad,
+    tuning.maxRollRad,
+  );
+  const nextBodyTravel = clamp(
+    rigidBodyStep.positionM[1],
+    -tuning.maxBodyTravelM,
+    tuning.maxBodyTravelM,
+  );
   const nextState = Object.freeze({
-    bodyTravelM: clamp(bodyTravel + nextBodyVelocity * dt, -tuning.maxBodyTravelM, tuning.maxBodyTravelM),
+    bodyTravelM: nextBodyTravel,
     bodyVelocityMps: nextBodyVelocity,
-    pitchRad: clamp(pitch + nextPitchRate * dt, -tuning.maxPitchRad, tuning.maxPitchRad),
+    pitchRad: nextPitch,
     pitchRateRadPerSec: nextPitchRate,
-    rollRad: clamp(roll + nextRollRate * dt, -tuning.maxRollRad, tuning.maxRollRad),
+    rollRad: nextRoll,
     rollRateRadPerSec: nextRollRate,
   });
+  const verticalAcceleration = rigidBodyStep.accelerationMps2[1];
+  const pitchAcceleration = rigidBodyStep.angularAccelerationRadPerSec2[0];
+  const rollAcceleration = rigidBodyStep.angularAccelerationRadPerSec2[2];
 
   return Object.freeze({
     state: nextState,
