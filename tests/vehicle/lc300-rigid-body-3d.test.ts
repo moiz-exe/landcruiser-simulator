@@ -11,6 +11,12 @@ test("off-centre wheel force generates chassis roll/pitch angular velocity",()=>
  const n=stepLc300RigidBody3D({state,dt:0.01,massKg:2500,inertiaKgM2:[4000,6000,5000],forces:[{pointM:[0.8,-0.5,1.2],forceN:[0,12000,0]}]});
  assert.ok(Math.abs(n.angularVelocityRadPerSec[0])+Math.abs(n.angularVelocityRadPerSec[2])>0);
 });
+test("applied chassis torque changes angular velocity",()=>{
+ const n=stepLc300RigidBody3D({state,dt:0.01,massKg:2500,inertiaKgM2:[1000,6000,5000],torqueNm:[1000,0,0]});
+ assert.ok(n.angularVelocityRadPerSec[0]>0);
+ assert.equal(n.angularVelocityRadPerSec[1],0);
+ assert.equal(n.angularVelocityRadPerSec[2],0);
+});
 test("orientation remains normalized after rotation",()=>{
  const s={...state,angularVelocityRadPerSec:[0.2,0.4,-0.1]};
  const n=stepLc300RigidBody3D({state:s,dt:0.02,massKg:2500,inertiaKgM2:[4000,6000,5000]});

@@ -37,6 +37,7 @@ function inverseRotate(q,v){return rotate([-q[0],-q[1],-q[2],q[3]],v);}
 export function stepLc300RigidBody3D({
   state, dt, massKg, inertiaKgM2,
   forces = /** @type {Array<{pointM:number[],forceN:number[]}>} */ ([]),
+  torqueNm = [0, 0, 0],
   gravityMps2 = 9.81,
   linearDampingPerSecond = 0.015, angularDampingPerSecond = 0.04,
 }) {
@@ -50,10 +51,11 @@ export function stepLc300RigidBody3D({
   if(!Number.isFinite(massKg)||massKg<=0||inertiaKgM2.some(v=>v<=0)) throw new RangeError("Mass and inertia must be positive.");
   if(!Number.isFinite(gravityMps2)||gravityMps2<0) throw new RangeError("Gravity must be non-negative.");
   if(!Array.isArray(forces)) throw new TypeError("forces must be an array.");
+  finiteVector("torqueNm", torqueNm);
 
   const q=normalizeQ(state.orientation);
   let totalForce=[0,-massKg*gravityMps2,0];
-  let totalTorque=[0,0,0];
+  let totalTorque=torqueNm.slice();
   for(let i=0;i<forces.length;i++){
     const f=forces[i];
     finiteVector("forces["+i+"].pointM",f.pointM);
