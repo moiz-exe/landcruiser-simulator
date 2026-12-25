@@ -6,6 +6,12 @@
 - `src/physics/lc300-dynamic-traffic.js` provides equal-and-opposite impulses for two moving traffic bodies, including linear momentum, yaw response, friction, and mass-weighted penetration correction.
 - Regression suites cover gravity, off-centre force moments, quaternion normalization, tyre saturation, traffic momentum conservation, yaw response, separation, and invalid states.
 
+## Live sprung-chassis integration
+
+The live four-corner suspension response now calls `stepLc300RigidBody3D` each fixed physics step. The four wheel spring/damper reactions are applied at their individual chassis anchor points, producing heave force plus pitch and roll moments. Vertical damping and the existing pitch/roll restoring terms are applied as forces/torques. The 3D solver advances sprung-body vertical position/velocity and quaternion orientation/angular velocity; the live suspension wrapper converts those results back into the existing pitch/roll state consumed by the rendered vehicle.
+
+This is a real 3D rigid-body integration for the sprung body's heave, pitch, and roll, driven by four independently sampled wheel contacts. It is not yet a complete six-DOF player vehicle: planar X/Z translation and yaw remain in the existing hybrid handling layer, and wheel/ground tire constraints are not yet fully coupled to the 3D solver. The inertia, spring, damper, anti-roll, and restoring values remain provisional game tuning rather than measured OEM data.
+
 ## Live dynamic-traffic integration
 
 The browser driving loop now imports and calls `resolveDynamicTrafficPair` for:
