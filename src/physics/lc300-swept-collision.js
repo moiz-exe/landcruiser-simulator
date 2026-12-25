@@ -70,7 +70,6 @@ export function sweepLc300VehicleAabb({
     let normalSign = -Math.sign(speed);
     if (axisEntry > axisExit) {
       [axisEntry, axisExit] = [axisExit, axisEntry];
-      normalSign = Math.sign(speed);
     }
     if (axisEntry > entry) {
       entry = axisEntry;
