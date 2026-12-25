@@ -1729,6 +1729,7 @@
     import { stepLc300SuspensionCorner } from './src/physics/lc300-live-suspension-response.js';
     import { calculateLc300TyreForceEnvelope, applyLc300StabilityControl } from './src/physics/lc300-tyre-controls.js';
     import { resolveLc300StaticAabbContact, dampLc300CollisionYaw } from './src/physics/lc300-planar-rigid-body.js';
+    import { sweepLc300VehicleAabb } from './src/physics/lc300-swept-collision.js';
     import { createLc300LiveChassisSuspensionState, stepLc300LiveChassisSuspension } from './src/physics/lc300-live-chassis-suspension.js';
     import { readSimulatorProfile, writeSimulatorProfile } from './src/persistence/simulator-profile.js';
     import { LC300_WHEEL_ANCHORS, LC300_WHEEL_AXLE_Z, LC300_WHEEL_GEOMETRY_TARGETS, LC300_TYRE_GEOMETRY } from './src/vehicle/config/lc300-wheel-anchors.js';
@@ -5656,7 +5657,9 @@
       st.vx = nFwdX * fwdVel + nRightX * latVel;
       st.vz = nFwdZ * fwdVel + nRightZ * latVel;
 
-      // Integrate position
+      // Integrate position, retaining the step origin for swept collision tests.
+      const stepStartX = st.x;
+      const stepStartZ = st.z;
       st.x += st.vx * dt;
       st.z += st.vz * dt;
 
@@ -5667,6 +5670,28 @@
         st.x = nx * (WORLD_HALF - 42);
         st.z = nz * (WORLD_HALF - 42);
         st.vx *= -0.25; st.vz *= -0.25;
+      }
+
+      // Continuous translational sweep prevents tunnelling through thin static
+      // obstacles during a fast physics step. Heading is held constant over dt.
+      let earliestStaticHit = null;
+      for (let i = 0; i < colliders.length; i++) {
+        const b = colliders[i];
+        const hit = sweepLc300VehicleAabb({
+          startX: stepStartX, startZ: stepStartZ,
+          endX: st.x, endZ: st.z, heading: st.heading,
+          minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ,
+        });
+        if (hit.hit && Math.hypot(hit.normalX, hit.normalZ) > 0
+          && (!earliestStaticHit || hit.timeFraction < earliestStaticHit.hit.timeFraction)) {
+          earliestStaticHit = { hit, collider: b };
+        }
+      }
+      if (earliestStaticHit && earliestStaticHit.hit.timeFraction < 1) {
+        const hit = earliestStaticHit.hit;
+        // A tiny controlled overlap lets the impulse solver resolve the impact.
+        st.x = hit.x - hit.normalX * 0.02;
+        st.z = hit.z - hit.normalZ * 0.02;
       }
 
       // Impulse-based planar rigid-body contact against static AABBs.
@@ -5701,6 +5726,23 @@
         const absCos = Math.abs(Math.cos(yaw));
         const halfX = 0.93 * absCos + 2.15 * absSin;
         const halfZ = 0.93 * absSin + 2.15 * absCos;
+        // Sweep in the traffic vehicle's relative frame, including its measured
+        // path velocity, so a fast closing pass cannot tunnel through traffic.
+        const relativeHit = sweepLc300VehicleAabb({
+          startX: stepStartX - tc.x,
+          startZ: stepStartZ - tc.z,
+          endX: st.x - (tc.x + (tc.vx || 0) * dt),
+          endZ: st.z - (tc.z + (tc.vz || 0) * dt),
+          heading: st.heading,
+          minX: -halfX, maxX: halfX, minZ: -halfZ, maxZ: halfZ,
+        });
+        if (relativeHit.hit && relativeHit.timeFraction < 1
+          && Math.hypot(relativeHit.normalX, relativeHit.normalZ) > 0) {
+          const trafficAtHitX = tc.x + (tc.vx || 0) * dt * relativeHit.timeFraction;
+          const trafficAtHitZ = tc.z + (tc.vz || 0) * dt * relativeHit.timeFraction;
+          st.x = trafficAtHitX + relativeHit.x - relativeHit.normalX * 0.02;
+          st.z = trafficAtHitZ + relativeHit.z - relativeHit.normalZ * 0.02;
+        }
         const contact = resolveLc300StaticAabbContact({
           x: st.x, z: st.z,
           vx: st.vx - (tc.vx || 0),
