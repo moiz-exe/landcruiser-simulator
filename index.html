@@ -1730,6 +1730,7 @@
     import { calculateLc300TyreForceEnvelope, applyLc300StabilityControl } from './src/physics/lc300-tyre-controls.js';
     import { resolveLc300StaticAabbContact, dampLc300CollisionYaw } from './src/physics/lc300-planar-rigid-body.js';
     import { sweepLc300VehicleAabb } from './src/physics/lc300-swept-collision.js';
+    import { resolveDynamicTrafficPair } from './src/physics/lc300-dynamic-traffic.js';
     import { createLc300LiveChassisSuspensionState, stepLc300LiveChassisSuspension } from './src/physics/lc300-live-chassis-suspension.js';
     import { readSimulatorProfile, writeSimulatorProfile } from './src/persistence/simulator-profile.js';
     import { LC300_WHEEL_ANCHORS, LC300_WHEEL_AXLE_Z, LC300_WHEEL_GEOMETRY_TARGETS, LC300_TYRE_GEOMETRY } from './src/vehicle/config/lc300-wheel-anchors.js';
@@ -5716,9 +5717,8 @@
         }
       }
 
-      // Traffic cars are moving contact bodies. Their current path velocity is
-      // subtracted before solving contact, then restored to the player's world
-      // velocity so the impulse is relative to the moving vehicle.
+      // Player-versus-traffic contact uses the same equal-and-opposite impulse
+      // solver as traffic-versus-traffic contact. Swept SAT remains the CCD gate.
       for (let i = 0; i < trafficCars.length; i++) {
         const tc = trafficCars[i];
         const yaw = tc.mesh.rotation.y;
@@ -5726,8 +5726,6 @@
         const absCos = Math.abs(Math.cos(yaw));
         const halfX = 0.93 * absCos + 2.15 * absSin;
         const halfZ = 0.93 * absSin + 2.15 * absCos;
-        // Sweep in the traffic vehicle's relative frame, including its measured
-        // path velocity, so a fast closing pass cannot tunnel through traffic.
         const relativeHit = sweepLc300VehicleAabb({
           startX: stepStartX - tc.x,
           startZ: stepStartZ - tc.z,
@@ -5738,27 +5736,27 @@
         });
         if (relativeHit.hit && relativeHit.timeFraction < 1
           && Math.hypot(relativeHit.normalX, relativeHit.normalZ) > 0) {
-          // Preserve the swept relative contact offset around the traffic
-          // body's current position so the following discrete impulse solve
-          // sees the same pair in its current-time frame.
           st.x = tc.x + relativeHit.x - relativeHit.normalX * 0.02;
           st.z = tc.z + relativeHit.z - relativeHit.normalZ * 0.02;
         }
-        const contact = resolveLc300StaticAabbContact({
-          x: st.x, z: st.z,
-          vx: st.vx - (tc.vx || 0),
-          vz: st.vz - (tc.vz || 0),
-          heading: st.heading,
-          yawRateRadPerSec: st.collisionYawRateRadPerSec || 0,
-          minX: tc.x - halfX, maxX: tc.x + halfX,
-          minZ: tc.z - halfZ, maxZ: tc.z + halfZ,
+
+        const contact = resolveDynamicTrafficPair({
+          a: {
+            x: st.x, z: st.z, vx: st.vx, vz: st.vz,
+            yawRateRadPerSec: st.collisionYawRateRadPerSec || 0,
+            massKg: 2700, inertiaKgM2: 8200, radiusM: 2.35,
+          },
+          b: tc,
+          restitution: 0.06,
+          friction: 0.38,
         });
         if (contact.collided) {
-          st.x = contact.x;
-          st.z = contact.z;
-          st.vx = contact.vx + (tc.vx || 0);
-          st.vz = contact.vz + (tc.vz || 0);
-          st.collisionYawRateRadPerSec = contact.yawRateRadPerSec;
+          st.x = contact.a.x;
+          st.z = contact.a.z;
+          st.vx = contact.a.vx;
+          st.vz = contact.a.vz;
+          st.collisionYawRateRadPerSec = contact.a.yawRateRadPerSec;
+          Object.assign(tc, contact.b);
           if (contact.impactSpeedMps > 4.0) onCollisionImpact(contact.impactSpeedMps * 0.8);
         }
       }
@@ -6037,47 +6035,93 @@
     }
 
     function updateTraffic(dt, nowSec) {
+      const stepDt = Math.min(0.05, Math.max(0, dt));
+      // Traffic follows its lane with a bounded path-following force. The path
+      // is a steering target, not a position overwrite, so collision impulses
+      // persist and influence subsequent frames.
       for (let i = 0; i < trafficCars.length; i++) {
         const tc = trafficCars[i];
-        const previousX = tc.x;
-        const previousZ = tc.z;
+        let targetX, targetZ, targetYaw, targetVx, targetVz;
         if (tc.type === 'ring') {
-          tc.angle += tc.speed * dt;
-          tc.x = Math.cos(tc.angle) * tc.radius;
-          tc.z = Math.sin(tc.angle) * tc.radius;
-          const tangentYaw = -tc.angle + (tc.speed > 0 ? 0 : Math.PI);
-          tc.mesh.position.set(tc.x, 0, tc.z);
-          tc.mesh.rotation.y = tangentYaw;
+          tc.angle += tc.speed * stepDt;
+          targetX = Math.cos(tc.angle) * tc.radius;
+          targetZ = Math.sin(tc.angle) * tc.radius;
+          targetVx = -Math.sin(tc.angle) * tc.radius * tc.speed;
+          targetVz = Math.cos(tc.angle) * tc.radius * tc.speed;
+          targetYaw = -tc.angle + (tc.speed > 0 ? 0 : Math.PI);
         } else {
-          tc.pos += tc.dir * tc.spd * dt;
+          tc.pos += tc.dir * tc.spd * stepDt;
           if (tc.pos > 130) tc.pos = -130;
           if (tc.pos < -130) tc.pos = 130;
           if (tc.axis === 'x') {
-            tc.x = tc.pos; tc.z = tc.coord + (tc.dir > 0 ? 3.5 : -3.5);
-            tc.mesh.rotation.y = tc.dir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+            targetX = tc.pos;
+            targetZ = tc.coord + (tc.dir > 0 ? 3.5 : -3.5);
+            targetVx = tc.dir * tc.spd;
+            targetVz = 0;
+            targetYaw = tc.dir > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
           } else {
-            tc.x = tc.coord + (tc.dir > 0 ? -3.5 : 3.5); tc.z = tc.pos;
-            tc.mesh.rotation.y = tc.dir > 0 ? 0 : Math.PI;
+            targetX = tc.coord + (tc.dir > 0 ? -3.5 : 3.5);
+            targetZ = tc.pos;
+            targetVx = 0;
+            targetVz = tc.dir * tc.spd;
+            targetYaw = tc.dir > 0 ? 0 : Math.PI;
           }
-          tc.mesh.position.set(tc.x, 0, tc.z);
         }
-        if (tc.hasPreviousPosition && dt > 0) {
-          const dx = tc.x - previousX;
-          const dz = tc.z - previousZ;
-          if (Math.hypot(dx, dz) < 25) {
-            tc.vx = dx / dt;
-            tc.vz = dz / dt;
-          } else {
-            // A path wrap is a teleport, not a physical traffic velocity.
-            tc.vx = 0;
-            tc.vz = 0;
+
+        if (!tc.dynamicInitialized) {
+          tc.x = targetX; tc.z = targetZ;
+          tc.vx = targetVx; tc.vz = targetVz;
+          tc.yawRateRadPerSec = 0;
+          tc.massKg = 1450;
+          tc.inertiaKgM2 = 2850;
+          tc.radiusM = 2.35;
+          tc.dynamicInitialized = true;
+        } else if (stepDt > 0) {
+          const ax = THREE.MathUtils.clamp(
+            (targetX - tc.x) * 2.0 + (targetVx - tc.vx) * 2.6,
+            -10, 10
+          );
+          const az = THREE.MathUtils.clamp(
+            (targetZ - tc.z) * 2.0 + (targetVz - tc.vz) * 2.6,
+            -10, 10
+          );
+          tc.vx += ax * stepDt;
+          tc.vz += az * stepDt;
+          const speed = Math.hypot(tc.vx, tc.vz);
+          const speedLimit = Math.hypot(targetVx, targetVz) + 5.0;
+          if (speed > speedLimit && speed > 0) {
+            const scale = speedLimit / speed;
+            tc.vx *= scale; tc.vz *= scale;
           }
-        } else {
-          tc.vx = 0;
-          tc.vz = 0;
-          tc.hasPreviousPosition = true;
+          tc.x += tc.vx * stepDt;
+          tc.z += tc.vz * stepDt;
+        }
+        tc.targetYaw = targetYaw;
+      }
+
+      // Resolve each traffic pair once per frame. The pair solver conserves
+      // linear momentum and transfers off-centre impulse into yaw response.
+      for (let i = 0; i < trafficCars.length; i++) {
+        for (let j = i + 1; j < trafficCars.length; j++) {
+          const a = trafficCars[i], b = trafficCars[j];
+          const contact = resolveDynamicTrafficPair({ a, b, restitution: 0.04, friction: 0.32 });
+          if (contact.collided) {
+            Object.assign(a, contact.a);
+            Object.assign(b, contact.b);
+          }
         }
       }
+
+      for (let i = 0; i < trafficCars.length; i++) {
+        const tc = trafficCars[i];
+        const velocityYaw = Math.atan2(tc.vx, tc.vz);
+        const yawError = Math.atan2(Math.sin(tc.targetYaw - velocityYaw), Math.cos(tc.targetYaw - velocityYaw));
+        const speed = Math.hypot(tc.vx, tc.vz);
+        const headingYaw = speed > 0.8 ? velocityYaw + THREE.MathUtils.clamp(yawError, -0.35, 0.35) : tc.targetYaw;
+        tc.mesh.position.set(tc.x, 0, tc.z);
+        tc.mesh.rotation.y = headingYaw;
+      }
+
       // Traffic light cycle
       const greenPhase = Math.floor(nowSec / 6) % 2 === 0;
       trafficLights.forEach((tl) => {
