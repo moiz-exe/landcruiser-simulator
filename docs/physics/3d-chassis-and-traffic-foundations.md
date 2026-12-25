@@ -6,9 +6,17 @@
 - `src/physics/lc300-dynamic-traffic.js` provides equal-and-opposite impulses for two moving traffic bodies, including linear momentum, yaw response, friction, and mass-weighted penetration correction.
 - Regression suites cover gravity, off-centre force moments, quaternion normalization, tyre saturation, traffic momentum conservation, yaw response, separation, and invalid states.
 
-## Important integration boundary
+## Live dynamic-traffic integration
 
-These are deterministic, tested physics primitives, not a claim that the playable browser loop has already migrated to them. The live scene still uses the existing hybrid movement/contact path until the renderer, wheel constraints, terrain contacts, traffic AI, and fixed-step accumulator are migrated together. Do not enable both old and new solvers on the same body.
+The browser driving loop now imports and calls `resolveDynamicTrafficPair` for:
+- traffic-versus-traffic contacts; and
+- player-versus-traffic contacts, after the existing relative-motion swept-AABB check.
+
+Traffic lane paths are now steering targets rather than hard position overwrites. Each traffic vehicle carries a planar position, velocity, mass, yaw inertia, yaw rate, and circular contact radius. A bounded path-following acceleration guides it toward its lane while collision impulses can change its velocity and yaw across subsequent frames. The pair solver applies equal-and-opposite impulses and positional correction.
+
+This is a real live-loop integration, but it remains a low-cost planar traffic approximation: vehicles use circular contact bounds, lane-following forces are not a full autonomous-driving controller, and traffic bodies do not yet have independent 3D suspension or roll/pitch. The player chassis still uses the existing hybrid 2D translation plus four-corner suspension/pitch/roll path. The new six-DOF solver is not yet connected to the rendered player chassis; do not describe the simulator as full 3D rigid-body physics.
+
+The existing swept-AABB path remains in place for fast player/traffic closing motion. It is translational CCD; rotational CCD is not implemented.
 
 The current tyre helper is a friction-circle approximation. It is not a Pacejka/brush tyre model and is not calibrated to Toyota's supplied tyre compound. The sprung/unsprung mass split, centre of gravity, inertia tensor, suspension hardpoints, spring/damper curves, anti-roll rates, steering geometry, brake bias, and tyre coefficients require measured data or a defensible published source. The public vehicle specification sheet does not supply those values.
 
