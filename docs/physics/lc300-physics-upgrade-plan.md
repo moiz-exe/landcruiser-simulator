@@ -17,6 +17,21 @@
 
 **Asset gate:** the current procedural seven-seat RHD cabin blockout and Dark Red default are present. They are not a substitute for an approved, dimensionally validated production vehicle model. The inspected YOYO asset is LHD and is not suitable as the complete vehicle.
 
+
+### Collision regression coverage (2026-12-25)
+
+The planar contact solver now has deterministic regression cases for:
+- no contact when the oriented footprint is separated;
+- head-on face impacts without spurious yaw;
+- offset impacts that generate collision yaw;
+- stationary penetration correction without injected kinetic energy;
+- rotated-vehicle contact along the oriented SAT axes;
+- overlapping but separating motion (position correction without a second impact impulse);
+- invalid bounds / non-finite state rejection; and
+- smooth collision-yaw damping with timestep validation.
+
+This improves confidence in the current 2D contact layer; it does not add continuous collision detection. Very high-speed movement can still cross a thin collider between fixed simulation steps, and moving traffic remains an approximate kinematic contact target rather than a fully simulated second rigid body.
+
 ## 1. Current repository baseline (audited)
 
 The current browser build is a standalone Three.js application in `index.html`. Three.js is loaded through an import map from jsDelivr. The current `package.json` does not declare Three.js, Rapier, or a React application entry point.
