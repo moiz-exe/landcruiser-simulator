@@ -5738,10 +5738,11 @@
         });
         if (relativeHit.hit && relativeHit.timeFraction < 1
           && Math.hypot(relativeHit.normalX, relativeHit.normalZ) > 0) {
-          const trafficAtHitX = tc.x + (tc.vx || 0) * dt * relativeHit.timeFraction;
-          const trafficAtHitZ = tc.z + (tc.vz || 0) * dt * relativeHit.timeFraction;
-          st.x = trafficAtHitX + relativeHit.x - relativeHit.normalX * 0.02;
-          st.z = trafficAtHitZ + relativeHit.z - relativeHit.normalZ * 0.02;
+          // Preserve the swept relative contact offset around the traffic
+          // body's current position so the following discrete impulse solve
+          // sees the same pair in its current-time frame.
+          st.x = tc.x + relativeHit.x - relativeHit.normalX * 0.02;
+          st.z = tc.z + relativeHit.z - relativeHit.normalZ * 0.02;
         }
         const contact = resolveLc300StaticAabbContact({
           x: st.x, z: st.z,
