@@ -91,7 +91,7 @@ export function sweepLc300VehicleAabb({
     timeFraction,
     x: startX + moveX * timeFraction,
     z: startZ + moveZ * timeFraction,
-    normalX: hitNormalX,
-    normalZ: hitNormalZ,
+    normalX: Object.is(hitNormalX, -0) ? 0 : hitNormalX,
+    normalZ: Object.is(hitNormalZ, -0) ? 0 : hitNormalZ,
   });
 }
