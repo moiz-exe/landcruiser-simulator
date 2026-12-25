@@ -35,7 +35,9 @@ function inverseRotate(q,v){return rotate([-q[0],-q[1],-q[2],q[3]],v);}
  * forces: [{ pointM:[x,y,z] body-space, forceN:[x,y,z] world-space }]
  */
 export function stepLc300RigidBody3D({
-  state, dt, massKg, inertiaKgM2, forces = [], gravityMps2 = 9.81,
+  state, dt, massKg, inertiaKgM2,
+  forces = /** @type {Array<{pointM:number[],forceN:number[]}>} */ ([]),
+  gravityMps2 = 9.81,
   linearDampingPerSecond = 0.015, angularDampingPerSecond = 0.04,
 }) {
   if(!state || typeof state!=="object") throw new TypeError("Rigid-body state is required.");
