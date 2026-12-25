@@ -30,7 +30,7 @@ The planar contact solver now has deterministic regression cases for:
 - invalid bounds / non-finite state rejection; and
 - smooth collision-yaw damping with timestep validation.
 
-This improves confidence in the current 2D contact layer; it does not add continuous collision detection. Very high-speed movement can still cross a thin collider between fixed simulation steps, and moving traffic remains an approximate kinematic contact target rather than a fully simulated second rigid body.
+The continuous translational sweep now checks the player footprint against static AABBs and moving traffic in the traffic-relative frame before discrete impulse resolution. Heading is held constant during each sweep, so angular sweep/rotational CCD is not implemented. Moving traffic remains an approximate kinematic contact target rather than a fully simulated second rigid body.
 
 ## 1. Current repository baseline (audited)
 
@@ -100,8 +100,8 @@ Keep the current game running while replacing the movement core in stages. Progr
 4. **Not complete:** render dimensions, collision dimensions and physics dimensions still need one validated coordinate convention after a production vehicle asset is approved.
 
 ### Stage B — physical chassis
-1. **Partially implemented:** planar X/Z contact response uses an oriented rectangular vehicle footprint tested against static AABBs with SAT.
-2. **Partially implemented:** normal and friction impulses update translation and yaw using provisional mass and yaw inertia; collision-induced yaw decays smoothly and resets on mode spawn.
+1. **Partially implemented:** planar X/Z contact response uses an oriented rectangular vehicle footprint tested against static AABBs with SAT and translational swept-SAT time-of-impact checks.
+2. **Partially implemented:** normal and friction impulses update translation and yaw using provisional mass and yaw inertia; collision-induced yaw decays smoothly and resets on mode spawn. Rotational CCD and fully dynamic traffic response remain incomplete.
 3. **Not complete:** replace kinematic powertrain/steering targets with a fixed-step 3D rigid-body chassis only after the Rapier/browser integration and geometry gates are verified.
 4. Add a simplified convex/compound collision shape, not the high-poly render mesh.
 5. Set wheelbase and track from published dimensions; place wheel centres from an approved model or measured references.
@@ -156,7 +156,7 @@ Each test should store build hash, physics timestep, tuning revision, initial co
 - `tests/vehicle/lc300-tyre-controls.test.ts` covers low-demand preservation, combined-slip saturation, ABS intervention, ESC correction and invalid inputs.
 - The tyre model uses a provisional 2,700 kg reference load and surface grip coefficients inherited from the prototype. It does not distribute dynamic load across four tyre contact patches and must not be described as a measured tyre model.
 - Mobile touch pedals use pointer capture and clear on pointer cancellation, lost capture, browser blur or hidden-page transition. The simulator pauses when the page is backgrounded.
-- `src/physics/lc300-planar-rigid-body.js` now tests the oriented rectangular vehicle footprint against static AABBs with SAT, resolves normal and friction impulses using provisional mass/yaw inertia, and returns collision-induced yaw. Static obstacles and moving traffic contacts use relative velocity; traffic path velocity is estimated from successive positions, and collision-modified body-axis speeds are refreshed before wheel-spin and powertrain calculations. The yaw response is damped and reset at mode spawn. `tests/vehicle/lc300-planar-rigid-body.test.ts` covers separated geometry, face impacts, corner yaw, stationary depenetration and yaw damping.
+- `src/physics/lc300-planar-rigid-body.js` now tests the oriented rectangular vehicle footprint against static AABBs with SAT, resolves normal and friction impulses using provisional mass/yaw inertia, and returns collision-induced yaw. Static obstacles and moving traffic contacts use relative velocity; swept-SAT translational checks are applied before the discrete solver to reduce tunnelling at high closing speeds. Traffic path velocity is estimated from successive positions, and collision-modified body-axis speeds are refreshed before wheel-spin and powertrain calculations. The yaw response is damped and reset at mode spawn. `tests/vehicle/lc300-planar-rigid-body.test.ts` covers separated geometry, face impacts, corner yaw, stationary depenetration and yaw damping.
 - This is a 2D planar rigid-body contact layer only. Forward/lateral drive targets and steering yaw still come from the existing kinematic model; the vehicle is not yet a full 3D rigid body with independently constrained wheels.
 
 ## 8. Immediate next engineering task
