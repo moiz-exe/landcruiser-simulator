@@ -80,6 +80,11 @@ test("invalid time step and missing wheel contact fail fast", () => {
   }), RangeError);
   assert.throws(() => stepLc300LiveChassisSuspension({
     state: createLc300LiveChassisSuspensionState(),
+    wheelContacts: flatContacts(),
+    dt: 0.025,
+  }), RangeError);
+  assert.throws(() => stepLc300LiveChassisSuspension({
+    state: createLc300LiveChassisSuspensionState(),
     wheelContacts: flatContacts().slice(1),
     dt: 1 / 60,
   }), TypeError);
