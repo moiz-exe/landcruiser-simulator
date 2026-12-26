@@ -6240,10 +6240,10 @@
 
       // Main Menu cinematic showcase orbit (hero positioned on right side leaving left third calm!)
       if (st.screen === 'title') {
-        const orb = 0.65 + Math.sin(nowSec * 0.22) * 0.42;
-        const dist = 5.6;
-        _v1.set(st.x + Math.sin(orb) * dist, st.y + 2.05, st.z + Math.cos(orb) * dist);
-        _v2.set(st.x + 0.25, st.y + 1.02, st.z + 0.05);
+        const orb = 2.35 + Math.sin(nowSec * 0.18) * 0.22;
+        const dist = 5.35;
+        _v1.set(st.x + Math.sin(orb) * dist, st.y + 2.25, st.z + Math.cos(orb) * dist);
+        _v2.set(st.x, st.y + 1.02, st.z);
         camPosCur.lerp(_v1, 1 - Math.exp(-3.5 * dt));
         camLookCur.lerp(_v2, 1 - Math.exp(-3.5 * dt));
         camera.position.copy(camPosCur);
@@ -6295,11 +6295,11 @@
         camera.lookAt(camLookCur);
       } else {
         // Third-Person Chase Camera (smooth luxury SUV follow)
-        const dist = 6.0 + Math.min(1.35, st.speedKmh * 0.010);
-        const hgt = 2.55;
-        _v1.set(st.x - fwdX * dist, st.y + hgt, st.z - fwdZ * dist);
+        const dist = 5.8 + Math.min(1.35, st.speedKmh * 0.010);
+        const hgt = 2.48;
+        _v1.set(st.x - fwdX * dist + Math.cos(st.heading) * 0.92, st.y + hgt, st.z - fwdZ * dist - Math.sin(st.heading) * 0.92);
         _v1.y = Math.max(getTerrainHeight(_v1.x, _v1.z) + 1.0, _v1.y);
-        _v2.set(st.x + fwdX * 3.35, st.y + 1.18, st.z + fwdZ * 3.35);
+        _v2.set(st.x + fwdX * 3.15 + Math.cos(st.heading) * 0.18, st.y + 1.16, st.z + fwdZ * 3.15 - Math.sin(st.heading) * 0.18);
         camPosCur.lerp(_v1, 1 - Math.exp(-6.2 * dt));
         camLookCur.lerp(_v2, 1 - Math.exp(-10 * dt));
         camera.position.set(camPosCur.x + sx, camPosCur.y + sy, camPosCur.z);
@@ -6495,8 +6495,8 @@
       document.body.dataset.state = 'playing';
       // Snap chase camera cleanly behind vehicle on launch so frame 1 is framed sharply
       const fx = Math.sin(simState.heading), fz = Math.cos(simState.heading);
-      camPosCur.set(simState.x - fx * 6.0, simState.y + 2.55, simState.z - fz * 6.0);
-      camLookCur.set(simState.x + fx * 3.35, simState.y + 1.18, simState.z + fz * 3.35);
+      camPosCur.set(simState.x - fx * 5.8 + Math.cos(simState.heading) * 0.92, simState.y + 2.48, simState.z - fz * 5.8 - Math.sin(simState.heading) * 0.92);
+      camLookCur.set(simState.x + fx * 3.15 + Math.cos(simState.heading) * 0.18, simState.y + 1.16, simState.z + fz * 3.15 - Math.sin(simState.heading) * 0.18);
       camera.position.copy(camPosCur);
       camera.lookAt(camLookCur);
       document.activeElement?.blur?.();
