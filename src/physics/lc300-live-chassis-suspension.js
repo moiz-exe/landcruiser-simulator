@@ -67,7 +67,7 @@ export function stepLc300LiveChassisSuspension({
   finite("dt", dt);
   finite("targetPitchRad", targetPitchRad);
   finite("targetRollRad", targetRollRad);
-  if (dt <= 0 || dt > 0.05) throw new RangeError("dt must be greater than 0 and no more than 0.05 seconds.");
+  if (dt <= 0 || dt > 0.02) throw new RangeError("dt must be greater than 0 and no more than 0.02 seconds.");
 
   const tuning = LC300_LIVE_CHASSIS_TUNING;
   const byId = new Map(wheelContacts.map((contact) => [contact.id, contact]));
