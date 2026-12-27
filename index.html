@@ -2963,18 +2963,21 @@
         depthWrite: false,
         side: THREE.DoubleSide
       });
-      const interiorMat = new THREE.MeshStandardMaterial({ color: INTERIOR_COLORS[1].hex, roughness: 0.76, metalness: 0.02 });
+      const interiorMat = new THREE.MeshStandardMaterial({ color: INTERIOR_COLORS[3].hex, roughness: 0.76, metalness: 0.02 });
       const seatLeatherMat = new THREE.MeshStandardMaterial({
-        color: INTERIOR_COLORS[1].hex,
+        color: INTERIOR_COLORS[3].hex,
         map: TEXTURES.leather.map,
         bumpMap: TEXTURES.leather.bump,
         bumpScale: 0.015,
         roughness: 0.72,
         metalness: 0.03
       });
-      const dashMat = new THREE.MeshStandardMaterial({ color: INTERIOR_COLORS[1].dashHex, roughness: 0.82, metalness: 0.05 });
-      const woodMat = new THREE.MeshStandardMaterial({ color: INTERIOR_COLORS[1].trimHex, roughness: 0.22, metalness: 0.14 });
+      const dashMat = new THREE.MeshStandardMaterial({ color: INTERIOR_COLORS[3].dashHex, roughness: 0.82, metalness: 0.05 });
+      const woodMat = new THREE.MeshStandardMaterial({ color: INTERIOR_COLORS[3].trimHex, roughness: 0.22, metalness: 0.14 });
       const perfGripMat = new THREE.MeshStandardMaterial({ color: 0x16191f, bumpMap: TEXTURES.leather.bump, bumpScale: 0.018, roughness: 0.82 });
+      const panelGapMat = new THREE.MeshStandardMaterial({ color: 0x101318, roughness: 0.88, metalness: 0.02 });
+      const stitchMat = new THREE.MeshStandardMaterial({ color: 0x8b3438, roughness: 0.82, metalness: 0.0 });
+      const satinBodyTrimMat = new THREE.MeshStandardMaterial({ color: 0x8f969e, roughness: 0.34, metalness: 0.78 });
 
       const drlMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 2.1, roughness: 0.1 });
       const headLensMat = new THREE.MeshStandardMaterial({ color: 0xdceeff, emissive: 0xf0f6ff, emissiveIntensity: 0.5, roughness: 0.05, metalness: 0.3 });
@@ -3085,6 +3088,32 @@
       rightSideBody.castShadow = true;
       rightSideBody.receiveShadow = true;
       bodyGroup.add(rightSideBody);
+
+      // Real panel shut-lines and pressed door surfacing. These fine recessed
+      // seams stop the side shell reading as one uninterrupted toy-like slab.
+      const addBodySeam = (points, radius = 0.008) => {
+        const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+        const seam = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, radius, 5, false), panelGapMat);
+        seam.castShadow = false;
+        seam.receiveShadow = true;
+        bodyGroup.add(seam);
+      };
+      [-1, 1].forEach((side) => {
+        const x = side * 0.958;
+        // Front fender-to-front-door shut line and front/rear door split.
+        addBodySeam([[x, 1.105, 1.03], [x, 0.96, 0.99], [x, 0.72, 0.91], [x, 0.56, 0.84]], 0.007);
+        addBodySeam([[x, 1.13, -0.48], [x, 0.98, -0.47], [x, 0.76, -0.45], [x, 0.56, -0.43]], 0.008);
+        // Rear quarter/tailgate shut line.
+        addBodySeam([[x, 1.12, -1.47], [x, 0.96, -1.48], [x, 0.72, -1.49], [x, 0.56, -1.50]], 0.007);
+        // Lower door character crease follows the shoulder and wheelbase.
+        addBodySeam([[x, 0.78, 0.62], [x, 0.73, 0.10], [x, 0.71, -0.58], [x, 0.74, -1.28]], 0.010);
+        const lowerCladding = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.12, 2.92), darkTrimMat);
+        lowerCladding.position.set(side * 0.958, 0.575, -0.36);
+        bodyGroup.add(lowerCladding);
+        const claddingBright = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 2.76), satinBodyTrimMat);
+        claddingBright.position.set(side * 0.975, 0.535, -0.36);
+        bodyGroup.add(claddingBright);
+      });
 
       // Subtle sculpted door shoulder crease & lower rocker contour
       [-0.992, 0.992].forEach((sx) => {
@@ -3523,9 +3552,36 @@
       rearBumper.castShadow = true;
       bodyGroup.add(rearBumper);
 
+      // Tailgate perimeter shut-line, sculpted handle and satin garnish make the
+      // rear hatch read as a separate stamped panel instead of a flat rear wall.
+      const tailgateSeam = new THREE.Mesh(
+        new THREE.TubeGeometry(
+          new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-0.82, 1.25, -2.385),
+            new THREE.Vector3(-0.86, 1.12, -2.39),
+            new THREE.Vector3(-0.86, 0.66, -2.39),
+            new THREE.Vector3(0, 0.61, -2.39),
+            new THREE.Vector3(0.86, 0.66, -2.39),
+            new THREE.Vector3(0.86, 1.12, -2.39),
+            new THREE.Vector3(0.82, 1.25, -2.385)
+          ]),
+          36, 0.008, 6, false
+        ),
+        panelGapMat
+      );
+      bodyGroup.add(tailgateSeam);
       const rearGarnish = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.08, 0.045), chromeMat);
       rearGarnish.position.set(0, 1.09, -2.445);
       bodyGroup.add(rearGarnish);
+      const hatchHandle = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.055, 0.035), glossBlackMat);
+      hatchHandle.position.set(0, 1.245, -2.405);
+      bodyGroup.add(hatchHandle);
+      const hatchRelease = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.018, 0.012), satinBodyTrimMat);
+      hatchRelease.position.set(0, 1.246, -2.427);
+      bodyGroup.add(hatchRelease);
+      const rearCamera = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.026, 0.022), glossBlackMat);
+      rearCamera.position.set(0, 1.292, -2.412);
+      bodyGroup.add(rearCamera);
 
       const badgePlane = new THREE.Mesh(
         new THREE.PlaneGeometry(0.94, 0.118),
@@ -3790,6 +3846,17 @@
         const head = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.18, 0.10), interiorMat);
         head.position.set(0, 0.78, -0.27);
         sg.add(cushion, back, head);
+        // Subtle contrasting double-stitch channels on the front-seat backrest.
+        if (backH > 0.58) {
+          [-0.13, 0, 0.13].forEach((sx) => {
+            const stitch = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.43, 0.006), stitchMat);
+            stitch.position.set(sx, 0.39, -0.161);
+            sg.add(stitch);
+          });
+          const cushionSeam = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.006, 0.006), stitchMat);
+          cushionSeam.position.set(0, 0.135, 0.253);
+          sg.add(cushionSeam);
+        }
         cabinGroup.add(sg);
       }
       // Row 1: Front Driver & Passenger (heated/ventilated quilted leather)
