@@ -2978,6 +2978,8 @@
       const panelGapMat = new THREE.MeshStandardMaterial({ color: 0x101318, roughness: 0.88, metalness: 0.02 });
       const stitchMat = new THREE.MeshStandardMaterial({ color: 0x8b3438, roughness: 0.82, metalness: 0.0 });
       const satinBodyTrimMat = new THREE.MeshStandardMaterial({ color: 0x8f969e, roughness: 0.34, metalness: 0.78 });
+      const tireTreadMat = new THREE.MeshStandardMaterial({ color: 0x202326, roughness: 0.98, metalness: 0.0 });
+      const doorHandleBaseMat = new THREE.MeshStandardMaterial({ color: 0x20252c, roughness: 0.42, metalness: 0.48 });
 
       const drlMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 2.1, roughness: 0.1 });
       const headLensMat = new THREE.MeshStandardMaterial({ color: 0xdceeff, emissive: 0xf0f6ff, emissiveIntensity: 0.5, roughness: 0.05, metalness: 0.3 });
@@ -3113,6 +3115,22 @@
         const claddingBright = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 2.76), satinBodyTrimMat);
         claddingBright.position.set(side * 0.975, 0.535, -0.36);
         bodyGroup.add(claddingBright);
+      });
+
+      // Flush pull handles and dark recessed pockets on all four side doors.
+      // Small satin highlights make the handles legible without looking oversized.
+      [-1, 1].forEach((side) => {
+        [0.42, -0.82].forEach((z, index) => {
+          const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.105, 0.30), doorHandleBaseMat);
+          pocket.position.set(side * 0.987, 1.115, z);
+          bodyGroup.add(pocket);
+          const handle = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.038, 0.205), satinBodyTrimMat);
+          handle.position.set(side * 1.008, 1.13, z + (index === 0 ? -0.012 : 0.012));
+          bodyGroup.add(handle);
+          const handleShadow = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.13), glossBlackMat);
+          handleShadow.position.set(side * 1.028, 1.103, z);
+          bodyGroup.add(handleShadow);
+        });
       });
 
       // Subtle sculpted door shoulder crease & lower rocker contour
@@ -4035,6 +4053,28 @@
         tire.castShadow = true;
         tire.receiveShadow = true;
         spinGroup.add(tire);
+
+        // Raised all-terrain tread blocks. The instanced mesh keeps the pattern
+        // detailed while avoiding hundreds of individual draw calls per vehicle.
+        const treadBlockGeo = new THREE.BoxGeometry(0.082, 0.034, 0.052);
+        const treadRows = [-0.082, 0, 0.082];
+        const treadSegments = 40;
+        const tread = new THREE.InstancedMesh(treadBlockGeo, tireTreadMat, treadRows.length * treadSegments);
+        const treadDummy = new THREE.Object3D();
+        let treadIndex = 0;
+        treadRows.forEach((x, row) => {
+          for (let segment = 0; segment < treadSegments; segment++) {
+            const angle = (segment / treadSegments) * Math.PI * 2 + (row % 2) * 0.045;
+            treadDummy.position.set(x, Math.sin(angle) * 0.421, Math.cos(angle) * 0.421);
+            treadDummy.rotation.set(-angle, 0, 0);
+            treadDummy.updateMatrix();
+            tread.setMatrixAt(treadIndex++, treadDummy.matrix);
+          }
+        });
+        tread.instanceMatrix.needsUpdate = true;
+        tread.castShadow = false;
+        tread.receiveShadow = true;
+        spinGroup.add(tread);
 
         // Molded Sidewall Ring (seated cleanly proud of tire sidewall)
         const swOut = new THREE.Mesh(swGeo, sidewallMat);
