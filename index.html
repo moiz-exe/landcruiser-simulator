@@ -3416,10 +3416,27 @@
       chinLip.position.set(0, 0.445, 2.46);
       bodyGroup.add(chinLip);
 
-      // Wide lower black air-dam intake grille + subtle horizontal rib
+      // Wide lower black air-dam intake grille with individually modelled horizontal vanes.
       const lowerIntake = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.155, 0.06), glossBlackMat);
       lowerIntake.position.set(0, 0.505, 2.505);
       bodyGroup.add(lowerIntake);
+      for (let vane = 0; vane < 5; vane++) {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.012, 0.022), satinBodyTrimMat);
+        rib.position.set(0, 0.45 + vane * 0.026, 2.541);
+        bodyGroup.add(rib);
+      }
+      // Recessed circular ultrasonic parking sensors across the painted bumper.
+      const parkingSensorMat = new THREE.MeshStandardMaterial({ color: 0x252a30, roughness: 0.52, metalness: 0.22 });
+      [-0.78, -0.40, 0, 0.40, 0.78].forEach((x) => {
+        const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.014, 18), satinBodyTrimMat);
+        bezel.rotation.x = Math.PI / 2;
+        bezel.position.set(x, 0.705, 2.525);
+        bodyGroup.add(bezel);
+        const sensor = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.016, 18), parkingSensorMat);
+        sensor.rotation.x = Math.PI / 2;
+        sensor.position.set(x, 0.705, 2.536);
+        bodyGroup.add(sensor);
+      });
 
       // Iconic open U-shaped gloss-black intake frame wrapping grille & flowing into stepped side vents
       const uLowerBridge = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.085, 0.085), glossBlackMat);
@@ -3467,6 +3484,17 @@
       bTrim.position.set(0, 0.74, 2.502);
       bodyGroup.add(bTrim);
 
+      // Fine bonnet power bulges and pressed centre crease, aligned to the LC300 nose.
+      [-1, 1].forEach((side) => {
+        const bonnetCrease = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.012, 1.05), satinBodyTrimMat);
+        bonnetCrease.position.set(side * 0.53, 1.405, 1.91);
+        bonnetCrease.rotation.x = -0.025;
+        bodyGroup.add(bonnetCrease);
+      });
+      const bonnetCentre = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.008, 0.88), paintMat);
+      bonnetCentre.position.set(0, 1.409, 1.91);
+      bodyGroup.add(bonnetCentre);
+
       // Oversized 3D glossy Chrome Toyota Emblem in upper grille cradle
       const emblemCradle = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.125, 0.06, 22), glossBlackMat);
       emblemCradle.rotation.x = Math.PI / 2;
@@ -3484,6 +3512,13 @@
         housing.position.set(lx + sign * 0.015, 1.08, 2.435);
         housing.rotation.y = sign * -0.14;
         bodyGroup.add(housing);
+
+        // Clear outer lens face with a subtle smoked perimeter to give the lamp depth.
+        const outerLens = new THREE.Mesh(new THREE.BoxGeometry(0.432, 0.166, 0.018), headLensMat);
+        outerLens.position.set(lx + sign * 0.015, 1.08, 2.548);
+        outerLens.rotation.y = sign * -0.14;
+        outerLens.scale.set(1, 1, 0.55);
+        bodyGroup.add(outerLens);
 
         // 3 crystalline LED projector cubes
         for (let p = -1; p <= 1; p++) {
