@@ -3340,13 +3340,39 @@
         rearKink.rotation.z = sign * 0.13;
         bodyGroup.add(rearKink);
 
-        // Tinted side greenhouse glass slightly tumbled inward
-        const sideGlass = new THREE.Mesh(new THREE.PlaneGeometry(2.68, 0.57), glassMat);
-        sideGlass.position.set(px + sign * 0.068, 1.555, -0.78);
-        sideGlass.rotation.y = sign * Math.PI / 2;
-        sideGlass.rotation.x = sign * 0.13;
-        sideGlass.renderOrder = 3;
-        bodyGroup.add(sideGlass);
+        // Individually shaped LC300 greenhouse panes. The previous single
+        // rectangular sheet crossed the door divisions and made the cabin read
+        // like a generic box; these separate trapezoids follow the upright SUV
+        // window openings and leave visible piano-black division pillars.
+        const addSidePane = (points) => {
+          const paneShape = new THREE.Shape();
+          paneShape.moveTo(points[0][0], points[0][1]);
+          for (let i = 1; i < points.length; i++) paneShape.lineTo(points[i][0], points[i][1]);
+          paneShape.closePath();
+          const pane = new THREE.Mesh(new THREE.ShapeGeometry(paneShape, 12), glassMat);
+          pane.position.set(px + sign * 0.069, 1.555, 0);
+          pane.rotation.y = sign * Math.PI / 2;
+          pane.rotation.x = sign * 0.13;
+          pane.renderOrder = 3;
+          bodyGroup.add(pane);
+        };
+        // Front door glass: broad front drop with a gently rising beltline.
+        addSidePane([[0.48, -0.245], [0.48, 0.205], [-0.25, 0.205], [-0.31, -0.235]]);
+        // Rear door glass: upright, near-rectangular pane with a tapered rear edge.
+        addSidePane([[-0.34, -0.235], [-0.28, 0.205], [-1.10, 0.205], [-1.13, -0.225]]);
+        // Fixed rear quarter glass follows the characteristic rising D-pillar.
+        addSidePane([[-1.18, -0.225], [-1.15, 0.205], [-1.92, 0.205], [-2.08, -0.16]]);
+        // Gloss-black dividers sit proud of the glass, with fine bright reveal.
+        [-0.30, -1.15].forEach((z) => {
+          const divider = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.49, 0.035), glossBlackMat);
+          divider.position.set(px + sign * 0.079, 1.555, z);
+          divider.rotation.z = sign * 0.025;
+          bodyGroup.add(divider);
+        });
+        // Slim stainless beltline reveal and upper drip moulding.
+        const beltReveal = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.014, 2.55), satinBodyTrimMat);
+        beltReveal.position.set(px + sign * 0.087, 1.274, -0.77);
+        bodyGroup.add(beltReveal);
       });
 
       // Raked windshield with open ceramic frit border strips (crystal clear from inside!) + rear glass
