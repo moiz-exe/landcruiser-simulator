@@ -3346,8 +3346,8 @@
         // window openings and leave visible piano-black division pillars.
         const addSidePane = (points) => {
           const paneShape = new THREE.Shape();
-          paneShape.moveTo(points[0][0], points[0][1]);
-          for (let i = 1; i < points.length; i++) paneShape.lineTo(points[i][0], points[i][1]);
+          paneShape.moveTo(-sign * points[0][0], points[0][1]);
+          for (let i = 1; i < points.length; i++) paneShape.lineTo(-sign * points[i][0], points[i][1]);
           paneShape.closePath();
           const pane = new THREE.Mesh(new THREE.ShapeGeometry(paneShape, 12), glassMat);
           pane.position.set(px + sign * 0.069, 1.555, 0);
