@@ -6,6 +6,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages serves this project under /landcruiser-simulator/; keep root hosting unchanged elsewhere.
+    base: process.env.GITHUB_ACTIONS === 'true' ? '/landcruiser-simulator/' : '/',
     plugins: [
       react(),
       tailwindcss(),
