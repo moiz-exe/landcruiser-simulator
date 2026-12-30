@@ -3675,6 +3675,32 @@
         const brakeStrip = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.032, 0.042), brakeBarMat);
         brakeStrip.position.set(rx, 1.162, -2.462);
         bodyGroup.add(brakeStrip);
+
+        // Layered wraparound LED signature: a continuous red outer blade with
+        // a short inner return, replacing the flat rectangular lamp appearance.
+        const lampSide = rx > 0 ? 1 : -1;
+        const outerLampCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(rx + lampSide * 0.205, 1.205, -2.475),
+          new THREE.Vector3(rx + lampSide * 0.218, 1.165, -2.477),
+          new THREE.Vector3(rx + lampSide * 0.215, 1.075, -2.477),
+          new THREE.Vector3(rx + lampSide * 0.17, 1.045, -2.477),
+          new THREE.Vector3(rx + lampSide * 0.015, 1.045, -2.477)
+        ]);
+        const outerLampBlade = new THREE.Mesh(
+          new THREE.TubeGeometry(outerLampCurve, 28, 0.012, 7, false),
+          tailMat
+        );
+        bodyGroup.add(outerLampBlade);
+        const innerLampCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(rx - lampSide * 0.015, 1.185, -2.478),
+          new THREE.Vector3(rx - lampSide * 0.12, 1.185, -2.478),
+          new THREE.Vector3(rx - lampSide * 0.17, 1.165, -2.478)
+        ]);
+        const innerLampBlade = new THREE.Mesh(
+          new THREE.TubeGeometry(innerLampCurve, 16, 0.009, 7, false),
+          brakeBarMat
+        );
+        bodyGroup.add(innerLampBlade);
         const refl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.034, 0.02), tailMat);
         refl.position.set(rx * 1.05, 0.50, -2.482);
         bodyGroup.add(refl);
