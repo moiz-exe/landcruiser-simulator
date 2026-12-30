@@ -144,7 +144,7 @@ test("LC300 visual tyre scaling and wheel rotation share nominal 265/55R20 radiu
   assert.equal(LC300_TYRE_GEOMETRY.nominalRadiusM, 0.39975);
   assert.equal(LC300_TYRE_GEOMETRY.nominalRadiusM * 2, LC300_TYRE_GEOMETRY.nominalDiameterM);
   const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
-  assert.match(html, /spinGroup\.scale\.setScalar\(LC300_TYRE_GEOMETRY\.nominalRadiusM \/ 0\.424\)/);
+  assert.match(html, /spinGroup\.scale\.setScalar\(LC300_TYRE_GEOMETRY\.nominalDiameterM \/ 0\.894\)/);
   assert.match(html, /st\.wheelSpin \+= \(fwdVel \/ LC300_TYRE_GEOMETRY\.nominalRadiusM\) \* dt/);
   assert.doesNotMatch(html, /fwdVel \/ 0\.41/);
 });
