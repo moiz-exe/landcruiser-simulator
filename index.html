@@ -3126,6 +3126,57 @@
         bodyGroup.add(lowerCrease);
       });
 
+      // Multi-radius stamped side surfacing: soft shoulder, door crown and
+      // lower scallop. These shallow, continuous curves catch moving highlights
+      // without turning the doors into stacked rectangular trim pieces.
+      const addSideSurfaceCurve = (side, points, material, radius, tubularSegments = 44) => {
+        const x = side * 0.974;
+        const curve = new THREE.CatmullRomCurve3(
+          points.map(([y, z, offset = 0]) => new THREE.Vector3(x + side * offset, y, z))
+        );
+        const ridge = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, tubularSegments, radius, 7, false),
+          material
+        );
+        ridge.castShadow = false;
+        ridge.receiveShadow = true;
+        bodyGroup.add(ridge);
+        return ridge;
+      };
+      [-1, 1].forEach((side) => {
+        // Shoulder highlight follows the slight upward sweep into the rear quarter.
+        addSideSurfaceCurve(side, [
+          [1.205, 1.22], [1.218, 0.88], [1.225, 0.36],
+          [1.215, -0.32], [1.205, -1.02], [1.19, -1.72]
+        ], paintMat, 0.018);
+        addSideSurfaceCurve(side, [
+          [1.225, 1.18, 0.012], [1.238, 0.72, 0.012],
+          [1.238, 0.05, 0.012], [1.225, -0.68, 0.012],
+          [1.208, -1.42, 0.012]
+        ], satinBodyTrimMat, 0.0035, 36);
+        // Door crown is a broad, low-profile pressed-in highlight, not a bright stripe.
+        addSideSurfaceCurve(side, [
+          [0.935, 0.66], [0.972, 0.28], [0.978, -0.18],
+          [0.968, -0.72], [0.955, -1.20]
+        ], paintMat, 0.022, 36);
+        // Lower door scallop and rocker transition give the slab side more depth.
+        addSideSurfaceCurve(side, [
+          [0.675, 0.68], [0.645, 0.28], [0.632, -0.22],
+          [0.642, -0.76], [0.675, -1.30]
+        ], darkTrimMat, 0.006, 36);
+        addSideSurfaceCurve(side, [
+          [0.705, 0.66], [0.682, 0.18], [0.676, -0.34],
+          [0.688, -0.88], [0.715, -1.27]
+        ], paintMat, 0.016, 36);
+        // Short vertical pressed transitions at the front and rear door edges.
+        addSideSurfaceCurve(side, [
+          [1.12, -0.49], [0.98, -0.47], [0.80, -0.45], [0.62, -0.43]
+        ], paintMat, 0.012, 20);
+        addSideSurfaceCurve(side, [
+          [1.10, -1.48], [0.96, -1.49], [0.78, -1.50], [0.62, -1.50]
+        ], paintMat, 0.012, 20);
+      });
+
       // Solid front engine bay behind grille & ahead of cabin firewall (z = +0.92..+2.36)
       const engineBay = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.72, 1.44), darkTrimMat);
       engineBay.position.set(0, 0.82, 1.66);
